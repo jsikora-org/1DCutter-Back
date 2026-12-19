@@ -277,7 +277,7 @@ class ApiIntegrationTest {
 
     private static String defaultProjectJson(int cuts) {
         return "{\"projectName\":\"x\",\"cutList\":[{\"cutLength\":\"220\",\"cutPcs\":\"" + cuts + "\"},{\"cutLength\":\"260\",\"cutPcs\":\"2\"}],"
-                + "\"stockList\":[{\"idFront\":\"0\",\"stockLength\":\"1000\",\"stockPcs\":\"5\",\"stockPrice\":\"0\"}],"
-                + "\"cutOptions\":{\"optionStackResult\":false,\"optionSzrank\":2,\"optionPrice\":false,\"optionAlgo\":false,\"optionIterations\":200}}";
+                + "\"stockList\":[{\"stockLength\":1000,\"stockPcs\":5}],"
+                + "\"cutOptions\":{\"optionStackResult\":false,\"optionSzrank\":2,\"optionPrice\":true,\"optionAlgo\":false,\"optionIterations\":200}}";
     }
 }
