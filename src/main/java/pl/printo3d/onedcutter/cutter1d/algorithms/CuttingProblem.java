@@ -33,13 +33,16 @@ public final class CuttingProblem {
     public final int[] stockAvailable;
     public final double[] stockPrice;
     public final String[] stockId;
+    /** Resztka z magazynu — prawie darmowa w celu optymalizacji, więc zużywana w pierwszej kolejności. */
+    public final boolean[] stockOffcut;
     /** Odcinki dłuższe niż jakikolwiek surowiec — od razu "niezmieszczone". */
     public final int[] unfittable;
     /** Optymalizujemy koszt (ceny podane i opcja kosztów włączona) zamiast długości materiału. */
     public final boolean byPrice;
 
     private CuttingProblem(double kerf, double[] itemLength, int[] demand, double[] stockLength, int[] stockAvailable,
-            double[] stockPrice, String[] stockId, int[] unfittable, boolean byPrice) {
+            double[] stockPrice, String[] stockId, boolean[] stockOffcut, int[] unfittable, boolean byPrice) {
+        this.stockOffcut = stockOffcut;
         this.kerf = kerf;
         this.itemLength = itemLength;
         this.demand = demand;
@@ -65,8 +68,10 @@ public final class CuttingProblem {
         int[] avail = new int[s];
         double[] price = new double[s];
         String[] ids = new String[s];
+        boolean[] offcut = new boolean[s];
         for (int j = 0; j < s; j++) {
             StockUnit su = stock.get(j);
+            offcut[j] = Boolean.TRUE.equals(su.getFromInventory());
             stockLength[j] = parse(su.getStockLength());
             avail[j] = (int) Math.max(0, Math.round(parse(su.getStockPcs())));
             price[j] = Math.max(0, parse(su.getStockPrice()));
@@ -99,13 +104,13 @@ public final class CuttingProblem {
 
         boolean priceMode = project.getCutOptions() != null && project.getCutOptions().isOptionPrice()
                 && Arrays.stream(price).anyMatch(p -> p > 0);
-        return new CuttingProblem(kerf, itemLength, demand, stockLength, avail, price, ids, unfittable, priceMode);
+        return new CuttingProblem(kerf, itemLength, demand, stockLength, avail, price, ids, offcut, unfittable, priceMode);
     }
 
     /** Ten sam problem z innym (resztkowym) popytem i dostępnością surowca. */
     public CuttingProblem residual(int[] demand, int[] available) {
         return new CuttingProblem(kerf, itemLength, demand.clone(), stockLength, available.clone(), stockPrice, stockId,
-                new int[itemLength.length], byPrice);
+                stockOffcut, new int[itemLength.length], byPrice);
     }
 
     public int items() {
@@ -141,7 +146,19 @@ public final class CuttingProblem {
 
     /** Koszt jednego pręta danego typu wg celu optymalizacji (koszt albo długość). */
     public double cost(int stock) {
+        if (stockOffcut[stock]) {
+            return 1e-3 * stockLength[stock]; // już zapłacone — prawie darmowe, ale krótsze wciąż lepsze
+        }
         return byPrice ? stockPrice[stock] + 1e-6 * stockLength[stock] : stockLength[stock];
+    }
+
+    public boolean hasOffcuts() {
+        for (boolean b : stockOffcut) {
+            if (b) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static long units(double length) {

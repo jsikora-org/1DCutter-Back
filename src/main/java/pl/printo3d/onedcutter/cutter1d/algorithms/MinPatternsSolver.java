@@ -111,7 +111,10 @@ public final class MinPatternsSolver {
                 continue;
             }
             double waste = p.waste(s, r.x()) / p.stockLength[s];
-            if (waste <= tol + 1e-12 && (best == null || waste < best.wasteFraction)) {
+            // resztka z magazynu wygrywa z nowym surowcem, potem mniejszy odpad
+            boolean better = best == null || (p.stockOffcut[s] && !p.stockOffcut[best.stock])
+                    || (p.stockOffcut[s] == p.stockOffcut[best.stock] && waste < best.wasteFraction);
+            if (waste <= tol + 1e-12 && better) {
                 best = new Choice(s, r.x(), waste);
             }
         }

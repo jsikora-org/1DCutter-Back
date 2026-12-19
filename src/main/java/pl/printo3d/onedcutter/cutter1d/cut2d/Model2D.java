@@ -12,8 +12,12 @@ public final class Model2D {
     }
 
     /** Płyta (materiał arkuszowy). quantity null = bez limitu. */
+    /** offcut = resztka z magazynu — zużywana w pierwszej kolejności. */
     public record Sheet(String name, Double length, Double width, Double thickness, String material, Integer quantity,
-            Double price) {
+            Double price, Boolean offcut) {
+        public Sheet(String name, Double length, Double width, Double thickness, String material, Integer quantity, Double price) {
+            this(name, length, width, thickness, material, quantity, price, null);
+        }
     }
 
     /**

@@ -35,6 +35,18 @@ public class ProjectModel {
     @Column(columnDefinition = "TEXT")
     private String projectResults;
 
+    /** Historia obliczeń (JSON z frontendu: migawki wejścia + wynik), ostatnie kilka. */
+    @Column(columnDefinition = "TEXT")
+    private String resultHistory;
+
+    /** Tryb warsztatowy: odhaczone elementy (JSON z frontendu). */
+    @Column(columnDefinition = "TEXT")
+    private String workshopProgress;
+
+    /** Token linku tylko do odczytu; null = nieudostępniony. */
+    @Column(unique = true, length = 64)
+    private String shareToken;
+
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "project_id", referencedColumnName = "id")
     private List<CutUnit> cutList = new ArrayList<>();
@@ -87,7 +99,12 @@ public class ProjectModel {
         }
         if (incoming.getCutList() != null) {
             this.cutList.clear();
-            incoming.getCutList().forEach(c -> this.cutList.add(new CutUnit(c.getCutLength(), c.getCutPcs(), c.getName())));
+            incoming.getCutList().forEach(c -> {
+                CutUnit u = new CutUnit(c.getCutLength(), c.getCutPcs(), c.getName());
+                u.setAngleLeft(c.getAngleLeft());
+                u.setAngleRight(c.getAngleRight());
+                this.cutList.add(u);
+            });
         }
         if (incoming.getStockList() != null) {
             this.stockList.clear();
@@ -101,6 +118,13 @@ public class ProjectModel {
             this.cutOptions.copyFrom(incoming.getCutOptions());
         }
         this.projectResults = incoming.getProjectResults();
+        // null = klient nie wysłał (starsza wersja) — nie kasujemy
+        if (incoming.getResultHistory() != null) {
+            this.resultHistory = incoming.getResultHistory();
+        }
+        if (incoming.getWorkshopProgress() != null) {
+            this.workshopProgress = incoming.getWorkshopProgress();
+        }
         this.projectModified = LocalDateTime.now();
     }
 }

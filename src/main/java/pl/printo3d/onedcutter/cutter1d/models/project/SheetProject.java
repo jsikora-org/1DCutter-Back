@@ -40,6 +40,15 @@ public class SheetProject {
     @Column(columnDefinition = "TEXT")
     private String results;
 
+    @Column(columnDefinition = "TEXT")
+    private String history;
+
+    @Column(columnDefinition = "TEXT")
+    private String workshopProgress;
+
+    @Column(unique = true, length = 64)
+    private String shareToken;
+
     @PrePersist
     void prepersist() {
         LocalDateTime now = LocalDateTime.now();

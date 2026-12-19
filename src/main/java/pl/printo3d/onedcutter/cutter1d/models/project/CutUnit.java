@@ -31,6 +31,9 @@ public class CutUnit {
     private String cutLength;
     private String cutPcs;
     private String name; // byc moze nazwy kawalkow beda
+    /** Cięcie pod kątem na końcach [°] (0 = proste). Informacyjnie: materiał liczony po dłuższej krawędzi. */
+    private Double angleLeft;
+    private Double angleRight;
 
     public CutUnit() {
     }

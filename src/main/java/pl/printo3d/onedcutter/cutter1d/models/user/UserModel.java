@@ -55,6 +55,18 @@ public class UserModel implements UserDetails {
     private Double defaultKerf;
     private Double defaultTrim;
     private String currency;
+    /** Jednostka wyświetlania: mm, cm, m, in (dane zawsze w mm). */
+    private String unit;
+
+    /** Wycena: dane firmy, logo (data URL) i domyślne stawki (JSON z frontendu). */
+    private String companyName;
+    @Column(columnDefinition = "TEXT")
+    private String companyDetails;
+    @Column(columnDefinition = "TEXT")
+    @JsonIgnore
+    private String companyLogo;
+    @Column(columnDefinition = "TEXT")
+    private String quoteSettings;
 
     /**
      * Ten sam projekt co jeden z {@link #savedProjectModels} — trzymany obok activeProjectId dla zgodności

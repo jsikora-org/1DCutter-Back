@@ -102,6 +102,28 @@ public class SheetProjectService {
         }
     }
 
+    /** Udostępnia projekt linkiem tylko do odczytu (token tworzony raz, ponowne wywołanie zwraca ten sam). */
+    public String share(Long id) {
+        SheetProject p = owned(id);
+        if (p.getShareToken() == null) {
+            p.setShareToken(ShareTokens.newToken());
+            repo.save(p);
+        }
+        return p.getShareToken();
+    }
+
+    public void unshare(Long id) {
+        SheetProject p = owned(id);
+        p.setShareToken(null);
+        repo.save(p);
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Optional<SheetProjectDTO> byShareToken(String token) {
+        return repo.findByShareToken(token).map(this::toDto).map(d -> new SheetProjectDTO(null, d.projectName(), d.projectCreated(),
+                d.projectModified(), d.sheets(), d.parts(), d.options(), d.projectResults(), null, null, null));
+    }
+
     // ---------------------------------------------------------------- pomocnicze
 
     private SheetProject owned(Long id) {
@@ -141,6 +163,18 @@ public class SheetProjectService {
             throw new InvalidInputException("Wynik jest za duży do zapisania.");
         }
         p.setResults(dto.projectResults());
+        if (dto.resultHistory() != null) {
+            if (dto.resultHistory().length() > MAX_RESULT_CHARS) {
+                throw new InvalidInputException("Historia obliczeń jest za duża.");
+            }
+            p.setHistory(dto.resultHistory());
+        }
+        if (dto.workshopProgress() != null) {
+            if (dto.workshopProgress().length() > MAX_DATA_CHARS) {
+                throw new InvalidInputException("Postęp warsztatowy jest za duży.");
+            }
+            p.setWorkshopProgress(dto.workshopProgress());
+        }
     }
 
     private SheetProjectDTO toDto(SheetProject p) {
@@ -151,7 +185,7 @@ public class SheetProjectService {
             in = new Model2D.Input(List.of(), List.of(), null);
         }
         return new SheetProjectDTO(p.getId(), p.getProjectName(), p.getProjectCreated(), p.getProjectModified(), in.sheets(),
-                in.parts(), in.options(), p.getResults());
+                in.parts(), in.options(), p.getResults(), p.getHistory(), p.getWorkshopProgress(), p.getShareToken());
     }
 
     static SheetProjectDTO defaultProject(UserModel user) {
@@ -162,6 +196,6 @@ public class SheetProjectService {
                 List.of(new Model2D.Part("Bok", 720d, 560d, null, null, 2, true, true, false, false, false),
                         new Model2D.Part("Wieniec", 564d, 560d, null, null, 2, false, true, false, false, false),
                         new Model2D.Part("Półka", 562d, 520d, null, null, 2, false, true, false, false, false)),
-                new Model2D.Options(kerf, trim, true, "AUTO", false, 0.8, false, 200d, 100d), null);
+                new Model2D.Options(kerf, trim, true, "AUTO", false, 0.8, false, 200d, 100d), null, null, null, null);
     }
 }

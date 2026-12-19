@@ -16,6 +16,8 @@ public interface SheetProjectRepository extends CrudRepository<SheetProject, Lon
 
     long countByUserId(Long userId);
 
+    Optional<SheetProject> findByShareToken(String shareToken);
+
     @Transactional
     void deleteByUserId(Long userId);
 }

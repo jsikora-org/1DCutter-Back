@@ -192,6 +192,7 @@ public final class Optimizer2D {
             double bestScore = -1;
             Layout bestComplete = null;
             double bestCompleteCost = Double.MAX_VALUE;
+            Layout bestOffcut = null;
             for (int j = 0; j < s; j++) {
                 if (avail[j] <= 0) {
                     continue;
@@ -206,6 +207,13 @@ public final class Optimizer2D {
                 if (l.packing().placed().isEmpty()) {
                     continue;
                 }
+                if (Boolean.TRUE.equals(sheet.offcut())) {
+                    // resztki z magazynu najpierw: największa ułożona powierzchnia
+                    if (bestOffcut == null || l.packing().area() > bestOffcut.packing().area()) {
+                        bestOffcut = l;
+                    }
+                    continue;
+                }
                 double sheetCost = byPrice ? nz(sheet.price()) + 1e-6 * area(sheet) : area(sheet);
                 double score = byPrice ? l.packing().area() / Math.max(sheetCost, 1e-9) : l.packing().area() / (double) ((long) binW[j] * binH[j]);
                 if (score > bestScore) {
@@ -218,10 +226,11 @@ public final class Optimizer2D {
                     bestComplete = l;
                 }
             }
-            if (best == null) {
+            if (best == null && bestOffcut == null) {
                 break; // brak płyt
             }
-            Layout chosen = bestComplete != null && sameGroup(bestComplete, best) ? bestComplete : best;
+            Layout chosen = bestOffcut != null ? bestOffcut
+                    : bestComplete != null && sameGroup(bestComplete, best) ? bestComplete : best;
             chosen = improve(chosen, remaining, binW[chosen.stock()], binH[chosen.stock()], totalPieces);
             layouts.add(chosen);
             avail[chosen.stock()]--;

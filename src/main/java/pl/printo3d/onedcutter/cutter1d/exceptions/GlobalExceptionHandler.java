@@ -58,6 +58,18 @@ public class GlobalExceptionHandler {
         return body(HttpStatus.BAD_REQUEST, msg);
     }
 
+    @ExceptionHandler(jakarta.validation.ConstraintViolationException.class)
+    public ResponseEntity<Map<String, String>> constraint(jakarta.validation.ConstraintViolationException e) {
+        String msg = e.getConstraintViolations().stream().map(v -> v.getMessage()).findFirst().orElse("Nieprawidłowe dane.");
+        return body(HttpStatus.BAD_REQUEST, msg);
+    }
+
+    @ExceptionHandler(org.springframework.web.method.annotation.HandlerMethodValidationException.class)
+    public ResponseEntity<Map<String, String>> methodValidation(org.springframework.web.method.annotation.HandlerMethodValidationException e) {
+        String msg = e.getAllErrors().stream().map(err -> err.getDefaultMessage()).findFirst().orElse("Nieprawidłowe dane.");
+        return body(HttpStatus.BAD_REQUEST, msg);
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, String>> unreadable(HttpMessageNotReadableException e) {
         return body(HttpStatus.BAD_REQUEST, "Nieprawidłowe dane.");

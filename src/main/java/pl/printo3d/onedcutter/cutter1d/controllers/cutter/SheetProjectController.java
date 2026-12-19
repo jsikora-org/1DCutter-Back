@@ -48,6 +48,17 @@ public class SheetProjectController {
         return service.activate(body.get("id"));
     }
 
+    @PostMapping("{id}/share")
+    public Map<String, String> share(@PathVariable Long id) {
+        return Map.of("token", service.share(id));
+    }
+
+    @DeleteMapping("{id}/share")
+    public ResponseEntity<Void> unshare(@PathVariable Long id) {
+        service.unshare(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);

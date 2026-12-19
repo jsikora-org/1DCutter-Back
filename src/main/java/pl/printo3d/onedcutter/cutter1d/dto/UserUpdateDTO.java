@@ -27,4 +27,12 @@ public class UserUpdateDTO {
     private Double defaultTrim;
     @Size(max = 8)
     private String currency;
+    @jakarta.validation.constraints.Pattern(regexp = "mm|cm|m|in", message = "Nieznana jednostka.")
+    private String unit;
+    @Size(max = 120, message = "Nazwa firmy: maks. 120 znaków.")
+    private String companyName;
+    @Size(max = 1000, message = "Dane firmy: maks. 1000 znaków.")
+    private String companyDetails;
+    @Size(max = 20000, message = "Ustawienia wyceny są za duże.")
+    private String quoteSettings;
 }

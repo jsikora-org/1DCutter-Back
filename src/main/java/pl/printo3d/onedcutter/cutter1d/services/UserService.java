@@ -29,10 +29,12 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final CurrentUserService currentUser;
     private final SheetProjectRepository sheetProjectRepository;
+    private final pl.printo3d.onedcutter.cutter1d.repo.OffcutRepository offcutRepository;
 
     public UserService(UserRepo userRepo, JWTUtil jwtUtil, PasswordEncoder passwordEncoder, CurrentUserService currentUser,
-            SheetProjectRepository sheetProjectRepository) {
+            SheetProjectRepository sheetProjectRepository, pl.printo3d.onedcutter.cutter1d.repo.OffcutRepository offcutRepository) {
         this.sheetProjectRepository = sheetProjectRepository;
+        this.offcutRepository = offcutRepository;
         this.userRepo = userRepo;
         this.jwtUtil = jwtUtil;
         this.passwordEncoder = passwordEncoder;
@@ -102,6 +104,18 @@ public class UserService {
         if (dto.getCurrency() != null) {
             user.setCurrency(blankToNull(dto.getCurrency()));
         }
+        if (dto.getUnit() != null) {
+            user.setUnit(dto.getUnit());
+        }
+        if (dto.getCompanyName() != null) {
+            user.setCompanyName(blankToNull(dto.getCompanyName()));
+        }
+        if (dto.getCompanyDetails() != null) {
+            user.setCompanyDetails(blankToNull(dto.getCompanyDetails()));
+        }
+        if (dto.getQuoteSettings() != null) {
+            user.setQuoteSettings(blankToNull(dto.getQuoteSettings()));
+        }
         if (dto.getActiveProjectId() != null) {
             long wanted = dto.getActiveProjectId();
             ProjectModel project = user.getSavedProjectModels().stream()
@@ -111,6 +125,28 @@ public class UserService {
             user.activate(project);
         }
         return new UserDTO(userRepo.save(user));
+    }
+
+    /** Logo do wyceny jako data URL (PNG/JPEG/SVG/WebP), maks. ~400 kB; null/pusty = usuń. */
+    public void setLogo(String dataUrl) {
+        UserModel user = currentUser.get();
+        if (dataUrl == null || dataUrl.isBlank()) {
+            user.setCompanyLogo(null);
+        } else {
+            if (!dataUrl.matches("^data:image/(png|jpeg|svg\\+xml|webp);base64,[A-Za-z0-9+/=]+$")) {
+                throw new pl.printo3d.onedcutter.cutter1d.cut2d.InvalidInputException("Logo musi być obrazem PNG, JPEG, SVG lub WebP.");
+            }
+            if (dataUrl.length() > 550_000) {
+                throw new pl.printo3d.onedcutter.cutter1d.cut2d.InvalidInputException("Logo jest za duże (maks. 400 kB).");
+            }
+            user.setCompanyLogo(dataUrl);
+        }
+        userRepo.save(user);
+    }
+
+    @Transactional(readOnly = true)
+    public String getLogo() {
+        return currentUser.get().getCompanyLogo();
     }
 
     public void changePassword(PasswordChangeDTO dto) {
@@ -129,6 +165,7 @@ public class UserService {
             throw new BadCredentialsException("Nieprawidłowe hasło.");
         }
         sheetProjectRepository.deleteByUserId(user.getId());
+        offcutRepository.deleteByUserId(user.getId());
         user.activate(null);
         userRepo.save(user);
         userRepo.delete(user);

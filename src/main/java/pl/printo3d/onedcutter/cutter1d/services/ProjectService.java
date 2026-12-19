@@ -66,6 +66,10 @@ public class ProjectService {
     }
 
     public ProjectModel editProject(Long projectId, ProjectModel incoming) {
+        if ((incoming.getResultHistory() != null && incoming.getResultHistory().length() > 2_000_000)
+                || (incoming.getWorkshopProgress() != null && incoming.getWorkshopProgress().length() > 500_000)) {
+            throw new pl.printo3d.onedcutter.cutter1d.cut2d.InvalidInputException("Historia/postęp projektu są za duże.");
+        }
         ProjectModel project = owned(currentUser.get(), projectId);
         project.applyChanges(incoming);
         return projectRepository.save(project);
@@ -86,6 +90,21 @@ public class ProjectService {
         // Najpierw odpinamy (FK active_project_model, user_id), potem kasujemy wiersz projektu.
         userRepo.save(user);
         projectRepository.delete(project);
+    }
+
+    public String share(Long projectId) {
+        ProjectModel project = owned(currentUser.get(), projectId);
+        if (project.getShareToken() == null) {
+            project.setShareToken(ShareTokens.newToken());
+            projectRepository.save(project);
+        }
+        return project.getShareToken();
+    }
+
+    public void unshare(Long projectId) {
+        ProjectModel project = owned(currentUser.get(), projectId);
+        project.setShareToken(null);
+        projectRepository.save(project);
     }
 
     private ProjectModel owned(UserModel user, Long projectId) {

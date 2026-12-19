@@ -23,6 +23,11 @@ public class UserDTO {
     private Double defaultKerf;
     private Double defaultTrim;
     private String currency;
+    private String unit;
+    private String companyName;
+    private String companyDetails;
+    private String quoteSettings;
+    private boolean hasLogo;
 
     private ProjectModel activeProjectModel;
     private List<ProjectModel> savedProjectModels = new ArrayList<>();
@@ -40,6 +45,11 @@ public class UserDTO {
         this.defaultKerf = user.getDefaultKerf();
         this.defaultTrim = user.getDefaultTrim();
         this.currency = user.getCurrency();
+        this.unit = user.getUnit();
+        this.companyName = user.getCompanyName();
+        this.companyDetails = user.getCompanyDetails();
+        this.quoteSettings = user.getQuoteSettings();
+        this.hasLogo = user.getCompanyLogo() != null;
         this.savedProjectModels = user.getSavedProjectModels();
         this.numberOfSavedItems = savedProjectModels.size();
         this.activeProjectModel = user.getActiveProject();

@@ -46,6 +46,17 @@ public class ProjectController {
         return ResponseEntity.status(HttpStatus.OK).body(projectService.editProject(projectId, incomingProject));
     }
 
+    @PostMapping("{projectId}/share")
+    public java.util.Map<String, String> share(@PathVariable Long projectId) {
+        return java.util.Map.of("token", projectService.share(projectId));
+    }
+
+    @DeleteMapping("{projectId}/share")
+    public ResponseEntity<Void> unshare(@PathVariable Long projectId) {
+        projectService.unshare(projectId);
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("{projectId}")
     public ResponseEntity<Void> removeOrder(@PathVariable Long projectId) {
         projectService.removeProject(projectId);

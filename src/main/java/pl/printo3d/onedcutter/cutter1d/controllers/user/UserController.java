@@ -37,6 +37,18 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.OK).body(userService.updateUser(userUpdateDTO));
     }
 
+    @org.springframework.web.bind.annotation.GetMapping("/logo")
+    public java.util.Map<String, String> getLogo() {
+        String logo = userService.getLogo();
+        return logo == null ? java.util.Map.of() : java.util.Map.of("logo", logo);
+    }
+
+    @PutMapping("/logo")
+    public ResponseEntity<Void> setLogo(@RequestBody java.util.Map<String, String> body) {
+        userService.setLogo(body.get("logo"));
+        return ResponseEntity.noContent().build();
+    }
+
     @PutMapping("/password")
     public ResponseEntity<Void> changePassword(@Valid @RequestBody PasswordChangeDTO dto) {
         userService.changePassword(dto);

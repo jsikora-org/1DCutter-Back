@@ -42,7 +42,10 @@ public final class BestFitDecreasing {
                     }
                 }
                 if (best == null) {
-                    int s = longestAvailable(p, avail, p.itemWeight[i]);
+                    int s = longestAvailable(p, avail, p.itemWeight[i], true);
+                    if (s < 0) {
+                        s = longestAvailable(p, avail, p.itemWeight[i], false);
+                    }
                     if (s < 0) {
                         sol.unfitted[i]++;
                         continue;
@@ -59,8 +62,15 @@ public final class BestFitDecreasing {
         // dopasowanie surowca: najpełniejsze pręty pierwsze dostają krótsze kawałki surowca
         bars.sort((a, b) -> Long.compare(b.used, a.used));
         for (Bar b : bars) {
-            int target = shortestAvailable(p, avail, b.used);
-            if (target >= 0 && p.stockCapacity[target] < p.stockCapacity[b.stock]) {
+            // najpierw na resztkę z magazynu (też dłuższą — jest "darmowa"), potem na krótszy nowy surowiec;
+            // z resztki przenosimy tylko na krótszą resztkę
+            int target = shortestAvailable(p, avail, b.used, true);
+            boolean move = target >= 0 && (!p.stockOffcut[b.stock] || p.stockCapacity[target] < p.stockCapacity[b.stock]);
+            if (!move && !p.stockOffcut[b.stock]) {
+                target = shortestAvailable(p, avail, b.used, false);
+                move = target >= 0 && p.stockCapacity[target] < p.stockCapacity[b.stock];
+            }
+            if (move) {
                 avail[target]--;
                 avail[b.stock]++;
                 b.stock = target;
@@ -76,20 +86,20 @@ public final class BestFitDecreasing {
         return sol.merged();
     }
 
-    static int longestAvailable(CuttingProblem p, int[] avail, long need) {
+    static int longestAvailable(CuttingProblem p, int[] avail, long need, boolean offcut) {
         int best = -1;
         for (int s = 0; s < p.stocks(); s++) {
-            if (avail[s] > 0 && p.stockCapacity[s] >= need && (best < 0 || p.stockCapacity[s] > p.stockCapacity[best])) {
+            if (avail[s] > 0 && p.stockOffcut[s] == offcut && p.stockCapacity[s] >= need && (best < 0 || p.stockCapacity[s] > p.stockCapacity[best])) {
                 best = s;
             }
         }
         return best;
     }
 
-    static int shortestAvailable(CuttingProblem p, int[] avail, long need) {
+    static int shortestAvailable(CuttingProblem p, int[] avail, long need, boolean offcut) {
         int best = -1;
         for (int s = 0; s < p.stocks(); s++) {
-            if (avail[s] > 0 && p.stockCapacity[s] >= need && (best < 0 || p.stockCapacity[s] < p.stockCapacity[best])) {
+            if (avail[s] > 0 && p.stockOffcut[s] == offcut && p.stockCapacity[s] >= need && (best < 0 || p.stockCapacity[s] < p.stockCapacity[best])) {
                 best = s;
             }
         }

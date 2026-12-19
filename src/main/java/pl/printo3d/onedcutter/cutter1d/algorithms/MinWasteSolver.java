@@ -23,7 +23,7 @@ public final class MinWasteSolver {
 
         for (int round = 0; round < 30 && sum(demand) > 0 && System.nanoTime() < deadlineNanos; round++) {
             ColumnGeneration.Result lp = ColumnGeneration.run(p.residual(demand, avail), deadlineNanos);
-            if (round == 0 && lp.unmet() < 1e-6) {
+            if (round == 0 && lp.unmet() < 1e-6 && !p.hasOffcuts()) {
                 lowerBound = lp.objective();
             }
             boolean progress = false;

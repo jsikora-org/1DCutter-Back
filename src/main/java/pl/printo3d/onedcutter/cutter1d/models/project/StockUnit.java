@@ -37,6 +37,9 @@ public class StockUnit {
     private String stockPcs;
     private String stockPrice;
     private String name;
+    /** Resztka z magazynu — optymalizator zużywa ją w pierwszej kolejności (tylko w żądaniu liczenia). */
+    @jakarta.persistence.Transient
+    private Boolean fromInventory;
 
     public StockUnit() {
     }
