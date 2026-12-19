@@ -39,6 +39,11 @@ public class GlobalExceptionHandler {
         return body(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
+    @ExceptionHandler(pl.printo3d.onedcutter.cutter1d.cut2d.InvalidInputException.class)
+    public ResponseEntity<Map<String, String>> invalidInput(RuntimeException e) {
+        return body(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
     @ExceptionHandler(RegisterErrorException.class)
     public ResponseEntity<Map<String, String>> registerError(RegisterErrorException e) {
         return body(HttpStatus.BAD_REQUEST, e.getMessage());

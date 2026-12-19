@@ -48,6 +48,14 @@ public class UserModel implements UserDetails {
     private Integer numberOfSavedItems;
     private Integer activeProjectId;
 
+    /** Aktywny projekt 2D (SheetProject). */
+    private Long activeSheetProjectId;
+
+    /** Ustawienia domyślne dla nowych projektów. */
+    private Double defaultKerf;
+    private Double defaultTrim;
+    private String currency;
+
     /**
      * Ten sam projekt co jeden z {@link #savedProjectModels} — trzymany obok activeProjectId dla zgodności
      * ze schematem bazy. Ustawiane WYŁĄCZNIE przez {@link #activate(ProjectModel)}, żeby oba pola nie

@@ -49,7 +49,7 @@ public class SecurityConfig {
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/user/register", "/user/auth", "/cutfree").permitAll()
+                .requestMatchers(HttpMethod.POST, "/user/register", "/user/auth", "/cutfree", "/cut2dfree").permitAll()
                 .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated())
@@ -60,7 +60,8 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        // koszt 12; starsze hashe (10) działają dalej i są podbijane przy logowaniu (UserService.doLogin)
+        return new BCryptPasswordEncoder(12);
     }
 
     /**

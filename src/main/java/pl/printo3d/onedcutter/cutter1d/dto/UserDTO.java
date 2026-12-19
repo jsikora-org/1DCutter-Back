@@ -20,6 +20,9 @@ public class UserDTO {
     private String website;
     private Integer numberOfSavedItems;
     private Integer activeProjectId;
+    private Double defaultKerf;
+    private Double defaultTrim;
+    private String currency;
 
     private ProjectModel activeProjectModel;
     private List<ProjectModel> savedProjectModels = new ArrayList<>();
@@ -34,6 +37,9 @@ public class UserDTO {
         this.email = user.getEmail();
         this.phone = user.getPhone();
         this.website = user.getWebsite();
+        this.defaultKerf = user.getDefaultKerf();
+        this.defaultTrim = user.getDefaultTrim();
+        this.currency = user.getCurrency();
         this.savedProjectModels = user.getSavedProjectModels();
         this.numberOfSavedItems = savedProjectModels.size();
         this.activeProjectModel = user.getActiveProject();

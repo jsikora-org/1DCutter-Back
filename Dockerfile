@@ -5,8 +5,9 @@ COPY pom.xml .
 RUN --mount=type=cache,target=/root/.m2 \
     mvn -q -B dependency:go-offline
 COPY src ./src
+# Testy (H2 w pamięci, bez zewnętrznej bazy) są częścią builda — czerwone testy = brak obrazu = brak deployu.
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -q -B package -DskipTests
+    mvn -q -B package
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app

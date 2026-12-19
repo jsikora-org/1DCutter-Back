@@ -33,6 +33,8 @@ public class CutOptions {
     private String algorithm;
     /** MIN_PATTERNS: dopuszczalny dodatkowy materiał względem minimum, w procentach. */
     private Double optionWasteTolerance;
+    /** Resztki krótsze = odpad, dłuższe = do magazynu (tylko prezentacja). */
+    private Double optionMinOffcut;
 
 
     public CutOptions() {
@@ -46,6 +48,7 @@ public class CutOptions {
         this.optionIterations = other.getOptionIterations();
         this.algorithm = other.getAlgorithm();
         this.optionWasteTolerance = other.getOptionWasteTolerance();
+        this.optionMinOffcut = other.getOptionMinOffcut();
     }
 
     public CutOptions(boolean optionStackResult, Double optionSzrank, boolean optionPrice, boolean optionAlgo, Integer optionIterations) {

@@ -37,8 +37,8 @@ public class ProjectController {
     }
 
     @PostMapping
-    public ResponseEntity<ProjectModel> addNewProject() {
-        return ResponseEntity.status(HttpStatus.OK).body(projectService.addNewProject());
+    public ResponseEntity<ProjectModel> addNewProject(@RequestBody(required = false) ProjectModel source) {
+        return ResponseEntity.status(HttpStatus.OK).body(projectService.addNewProject(source));
     }
 
     @PatchMapping("{projectId}")

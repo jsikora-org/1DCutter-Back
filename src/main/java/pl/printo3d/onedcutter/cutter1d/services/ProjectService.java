@@ -39,15 +39,25 @@ public class ProjectService {
         return owned(currentUser.get(), projectId);
     }
 
-    /** Nowy projekt z domyślnymi danymi staje się aktywnym. */
     public ProjectModel addNewProject() {
+        return addNewProject(null);
+    }
+
+    /** Nowy projekt (domyślny albo kopia/szablon z source) staje się aktywnym. */
+    public ProjectModel addNewProject(ProjectModel source) {
         UserModel user = currentUser.get();
         if (user.getSavedProjectModels().size() >= MAX_PROJECTS) {
             throw new NoProjectStorageSpaceException("Możesz mieć maksymalnie " + MAX_PROJECTS + " projektów.");
         }
         // Najpierw sam projekt (persist nadaje id temu obiektowi); save() na zarządzanym userze robi
         // merge, który utrwaliłby KOPIĘ projektu i zostawił nam obiekt bez id.
-        ProjectModel project = projectRepository.save(ProjectModel.createDefault("Nowy projekt"));
+        ProjectModel created = ProjectModel.createDefault("Nowy projekt");
+        if (source != null) {
+            created.applyChanges(source);
+        } else if (user.getDefaultKerf() != null) {
+            created.getCutOptions().setOptionSzrank(user.getDefaultKerf());
+        }
+        ProjectModel project = projectRepository.save(created);
         user.getSavedProjectModels().add(project);
         user.refreshProjectCount();
         user.activate(project);
