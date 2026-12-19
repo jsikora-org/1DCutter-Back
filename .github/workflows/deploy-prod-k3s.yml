@@ -1,0 +1,75 @@
+name: Deploy PROD (k3s)
+
+# Wzorem deploy-prod-k3s.yml w dev-whisper, bez joba `changes` — to repo to sam backend
+# (web siedzi w 1DCutter-Angular). Oba repo wdrażają do wspólnego namespace onedcutter-prod.
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - main
+
+env:
+  REGISTRY: ghcr.io
+  BACKEND_IMAGE: ghcr.io/${{ github.repository_owner }}/onedcutter-backend
+
+jobs:
+  build:
+    runs-on: self-hosted
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ env.BACKEND_IMAGE }}:prod,${{ env.BACKEND_IMAGE }}:prod-${{ github.sha }}
+          cache-from: type=local,src=/home/chodzi/buildx-cache/onedcutter-backend
+          cache-to: type=local,dest=/home/chodzi/buildx-cache/onedcutter-backend,mode=max
+
+  deploy:
+    needs: build
+    runs-on: self-hosted
+    environment: prod
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Runner ma trwale skonfigurowany ~/.kube/config (jak w dev-whisper/CarWash).
+      - name: Deploy to k3s
+        env:
+          BACKEND_SHA: ${{ github.sha }}
+          GHCR_OWNER: ${{ github.repository_owner }}
+          GH_USER: ${{ github.actor }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          cd deployment/k8s/prod
+
+          kubectl apply -f namespace.yaml
+          ./create-secrets.sh
+
+          CONFIG_CHECKSUM=$(printf '%s' "$DB_USERNAME$DB_PASSWORD" | sha256sum | cut -d' ' -f1)
+          export CONFIG_CHECKSUM
+
+          for f in backend-deployment.yaml services.yaml; do
+            envsubst < "$f" | kubectl apply -f -
+          done
+
+          kubectl -n onedcutter-prod rollout status deployment/onedcutter-backend --timeout=5m

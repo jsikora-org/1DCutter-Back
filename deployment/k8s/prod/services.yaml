@@ -1,0 +1,14 @@
+# Tylko ClusterIP — backend nie ma publicznego portu, ruch z zewnątrz idzie przez nginx web
+# (/api/ -> onedcutter-backend:8080, repo 1DCutter-Angular). LB jest po stronie web (port 5593).
+apiVersion: v1
+kind: Service
+metadata:
+  name: onedcutter-backend
+  namespace: onedcutter-prod
+spec:
+  type: ClusterIP
+  selector:
+    app: onedcutter-backend
+  ports:
+    - port: 8080
+      targetPort: 8080

@@ -1,0 +1,6 @@
+# Wspólny namespace dla backendu (to repo) i web (repo 1DCutter-Angular) — oba workflow robią
+# `kubectl apply` tego samego pliku, operacja idempotentna.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: onedcutter-prod

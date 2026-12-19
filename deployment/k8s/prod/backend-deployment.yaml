@@ -1,0 +1,68 @@
+# Wzorem backend-deployment.yaml w CarWash (replicas:1, rollout bez przestoju dzięki maxSurge:1).
+# Nazwa `onedcutter-backend` musi się zgadzać z proxy_pass w nginx.conf repo 1DCutter-Angular.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: onedcutter-backend
+  namespace: onedcutter-prod
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: onedcutter-backend
+  template:
+    metadata:
+      labels:
+        app: onedcutter-backend
+      annotations:
+        # Hash sekretów z CI — zmiana hasła do bazy wymusza restart poda nawet bez nowego obrazu
+        # (ten sam trik co checksum/config w dev-whisper).
+        checksum/config: "${CONFIG_CHECKSUM}"
+    spec:
+      imagePullSecrets:
+        - name: ghcr-secret
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: onedcutter-backend
+          image: ghcr.io/${GHCR_OWNER}/onedcutter-backend:prod-${BACKEND_SHA}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
+          env:
+            - name: TZ
+              value: "Europe/Warsaw"
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=70.0"
+          envFrom:
+            - secretRef:
+                name: onedcutter-secrets
+          startupProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            periodSeconds: 10
+            failureThreshold: 2
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
