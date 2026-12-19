@@ -2,7 +2,6 @@ package pl.printo3d.onedcutter.cutter1d.controllers.user;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -15,7 +14,6 @@ import pl.printo3d.onedcutter.cutter1d.dto.UserDTO;
 import pl.printo3d.onedcutter.cutter1d.dto.UserUpdateDTO;
 import pl.printo3d.onedcutter.cutter1d.services.UserService;
 
-@CrossOrigin(origins = { "http://localhost:4200", "http://10.0.2.2:8080" })
 @RequestMapping("/user")
 @RestController
 public class UserController {

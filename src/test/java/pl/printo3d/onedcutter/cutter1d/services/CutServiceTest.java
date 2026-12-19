@@ -1,85 +1,36 @@
 package pl.printo3d.onedcutter.cutter1d.services;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Arrays;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.printo3d.onedcutter.cutter1d.models.project.CutOptions;
-import pl.printo3d.onedcutter.cutter1d.models.project.CutUnit;
 import pl.printo3d.onedcutter.cutter1d.models.project.ProjectModel;
-import pl.printo3d.onedcutter.cutter1d.models.project.StockUnit;
-import pl.printo3d.onedcutter.cutter1d.models.results.CutterProduct;
 import pl.printo3d.onedcutter.cutter1d.models.results.ResultModel;
 
-@ExtendWith(MockitoExtension.class)
-public class CutServiceTest {
+/** Prawdziwy algorytm (bez mocków) — wcześniejsza wersja porównywała null z null z mocków. */
+class CutServiceTest {
 
-    @Mock
-    private ProjectService projectService;
-
-    @Mock
-    private ResultService resultService;
-
-    @Mock
-    private ResolveService resolveService;
-
-    @Mock
-    private UserService userService;
-
-    @InjectMocks
-    private CutService cutService;
+    private final CutService cutService = new CutService(new ResultService(), new ResolveService());
 
     @Test
-    void calculateProject_should_return_results() {
-        ProjectModel testModel = setupProjectModel();
-        ResultModel result = setupFirstFitResults();
+    void calculateProjectFree_returns_bars_for_all_pieces() {
+        ProjectModel project = ProjectModel.createDefault("test"); // 5x220 + 5x260 na 6x1000 + 5x1000
 
-        cutService.calculateProject(testModel);
+        ResultModel result = cutService.calculateProjectFree(project);
 
-        verify(projectService, times(1)).saveActiveProject(testModel);
-        assertEquals(result, cutService.calculateProject(testModel));
+        int pieces = result.getResultBars().stream().mapToInt(b -> b.getResultBarPieces().size() * b.getStackCount()).sum();
+        assertThat(pieces).isEqualTo(10);
+        assertThat(result.getResultRemainingPieces()).isEmpty();
     }
 
     @Test
-    void calculateProjectFree_should_return_results() {
-        ProjectModel testModel = setupProjectModel();
-        ResultModel result = setupFirstFitResults();
+    void calculateProject_with_new_algorithm_returns_results() {
+        ProjectModel project = ProjectModel.createDefault("test");
+        project.setCutOptions(new CutOptions(false, 3d, false, true, 200));
 
-        assertEquals(result, cutService.calculateProjectFree(testModel));
+        ResultModel result = cutService.calculateProject(project);
+
+        assertThat(result.getResultBars()).isNotEmpty();
     }
-
-    ProjectModel setupProjectModel() {
-        ProjectModel projectModel = new ProjectModel();
-
-        projectModel.setCutList(new ArrayList<>(Arrays.asList(
-            new CutUnit("220", "5"), 
-            new CutUnit("260", "5"))));
-        projectModel.setStockList(new ArrayList<>(Arrays.asList(
-            new StockUnit("0", "1000", "6", "0"), 
-            new StockUnit("1", "1000", "5", "0"))));
-        projectModel.setCutOptions(new CutOptions(false, 0d, false, true, 1000));
-        projectModel.setProjectName("Test project");
-        projectModel.setProjectCreated(LocalDateTime.now());
-        projectModel.setProjectModified(LocalDateTime.now());
-
-        return projectModel;
-    }
-
-    ResultModel setupFirstFitResults() {
-        ProjectModel projectModel = setupProjectModel();
-        CutterProduct cutterProduct = resolveService.firstFit(projectModel);
-
-        return resultService.makeFullResults(cutterProduct, projectModel);
-    }
-
 }

@@ -5,8 +5,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import pl.printo3d.onedcutter.cutter1d.models.WorkPiece;
@@ -15,16 +13,9 @@ import pl.printo3d.onedcutter.cutter1d.models.results.CutterProduct;
 import pl.printo3d.onedcutter.cutter1d.models.results.ResultBar;
 import pl.printo3d.onedcutter.cutter1d.models.results.ResultBarPieceModel;
 import pl.printo3d.onedcutter.cutter1d.models.results.ResultModel;
-import pl.printo3d.onedcutter.cutter1d.models.user.UserModel;
 
 @Service
 public class ResultService {
-
-    private final JwtUserDetailsService userDetailsService;
-
-    public ResultService(JwtUserDetailsService userDetailsService) {
-        this.userDetailsService = userDetailsService;
-    }
 
     public ResultModel makeFullResults(CutterProduct cutterProduct, ProjectModel incominOrderModel) {
         ResultModel fullResults = new ResultModel();
@@ -33,7 +24,7 @@ public class ResultService {
         this.calculateWaste(workPieces, fullResults);
         fullResults.setResultCutCount(this.calculateCutCount(workPieces));
         fullResults.setResultNeededStock(this.calculateNeededStock(workPieces));
-        fullResults.setResultBars(this.getResultsBars(workPieces));
+        fullResults.setResultBars(this.getResultsBars(workPieces, kerf(incominOrderModel)));
         fullResults.setResultCostOveral(this.calculatePrice(workPieces, incominOrderModel));
         fullResults.setResultRemainingPieces(this.getRemainBars(cutterProduct.getNotFittedPieces()));
 
@@ -60,15 +51,24 @@ public class ResultService {
     }
 
     /**
+     * Szerokość rzazu z LICZONEGO projektu. Wcześniej brana z zapisanego aktywnego projektu zalogowanego
+     * użytkownika — dla /cutfree (brak użytkownika) kończyło się to ClassCastException i 500.
+     */
+    private static double kerf(ProjectModel project) {
+        if (project.getCutOptions() == null || project.getCutOptions().getOptionSzrank() == null) {
+            return 0d;
+        }
+        return project.getCutOptions().getOptionSzrank();
+    }
+
+    /**
      * Otrzymujac Liste WorkPiece'ow tworzy liste ResultBarsow do wyswietlenia na
      * froncie
      * 
      * @param workPieces
      * @return
      */
-    private List<ResultBar> getResultsBars(List<WorkPiece> workPieces) {
-        UserModel userModel = (UserModel) userDetailsService.loadUserByUsername(
-                ((UserDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal()).getUsername());
+    private List<ResultBar> getResultsBars(List<WorkPiece> workPieces, double kerf) {
         List<ResultBar> resultBars = new ArrayList<ResultBar>();
         ResultBar resultBar = new ResultBar();
 
@@ -80,7 +80,7 @@ public class ResultService {
             }
             resultBars.add(new ResultBar(new ArrayList<ResultBarPieceModel>(resultBar.getResultBarPieces()),
                     wp.getStockLenght(), wp.getPatternCount(),
-                    wp.freeSpace(userModel.getActiveProjectModel().getCutOptions().getOptionSzrank())));
+                    wp.freeSpace(kerf)));
             resultBar.clear();
         }
         return resultBars;

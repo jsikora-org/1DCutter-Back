@@ -1,88 +1,82 @@
 package pl.printo3d.onedcutter.cutter1d;
 
-import java.util.Arrays;
+import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.builders.WebSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import pl.printo3d.onedcutter.cutter1d.services.JwtUserDetailsService;
 import pl.printo3d.onedcutter.cutter1d.utility.JWTFilter;
 
+/**
+ * Bezstanowe API z JWT. Publiczne są tylko: rejestracja, logowanie, liczenie dla niezalogowanych
+ * (/cutfree), health i dokumentacja OpenAPI. Reszta wymaga ważnego tokena — brak/zły/wygasły token
+ * daje 401 (wcześniej żadna ścieżka nie była chroniona, a endpointy zalogowanego użytkownika
+ * wywalały się 500 przy braku principala).
+ */
 @Configuration
 @EnableWebSecurity
-public class SecurityConfig extends WebSecurityConfigurerAdapter {
+public class SecurityConfig {
 
-    private JwtUserDetailsService uService;
+    private final JWTFilter jwtFilter;
+    private final List<String> allowedOrigins;
 
-    @Autowired
-    JWTFilter jwtFilter;
-
-    @Autowired
-    public SecurityConfig(JwtUserDetailsService uService) {
-        this.uService = uService;
+    public SecurityConfig(JWTFilter jwtFilter,
+            @Value("${app.cors.allowed-origins:http://localhost:4200}") List<String> allowedOrigins) {
+        this.jwtFilter = jwtFilter;
+        this.allowedOrigins = allowedOrigins;
     }
 
-    public SecurityConfig() {
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+            .csrf(AbstractHttpConfigurer::disable)
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+            .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/user/register", "/user/auth", "/cutfree").permitAll()
+                .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                .requestMatchers("/error").permitAll()
+                .anyRequest().authenticated())
+            .exceptionHandling(eh -> eh.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+            .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+        return http.build();
     }
 
-    @Override
-    protected void configure(AuthenticationManagerBuilder auth) throws Exception {
-        auth.userDetailsService(uService);
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
     }
 
-    @Override
-    protected void configure(HttpSecurity http) throws Exception {
-
-        CorsConfiguration corsConfiguration = new CorsConfiguration();
-        corsConfiguration.setAllowedHeaders(Arrays.asList("Authorization", "Cache-Control", "Content-Type"));
-        corsConfiguration.setAllowedOrigins(Arrays.asList("http://localhost:4200","http://10.0.2.2:8080"));
-        corsConfiguration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PUT", "OPTIONS", "PATCH", "DELETE"));
-        corsConfiguration.setAllowCredentials(true);
-        corsConfiguration.setExposedHeaders(Arrays.asList("Authorization"));
-
-        http.authorizeRequests()
-            .antMatchers("/user/register", "/img/**", "/css/**").permitAll()  // refactored
-            .antMatchers("/user/auth").permitAll()
-            .antMatchers("/user").permitAll()
-            .antMatchers("/swagger-ui/index.html").permitAll()
-            
-            .antMatchers("/login", "/img/**", "/css/**").permitAll()
-            .antMatchers("/1dcut").permitAll()
-            .antMatchers("/cut").permitAll()
-            .antMatchers("/cutfree").permitAll()
-            .antMatchers("/setorder").permitAll()
-            .antMatchers("/result").permitAll()
-            .antMatchers("/profile").permitAll()
-            .antMatchers("/test").permitAll()
-
-            .antMatchers("/v2/api-docs",
-                            "/configuration/ui",
-                            "/swagger-resources/**",
-                            "/configuration/security",
-                            "/swagger-ui.html",
-                            "/webjars/**").permitAll()
-            .antMatchers("/swagger-ui.html").permitAll()
-            .antMatchers("/swagger-ui").permitAll();
-            //.anyRequest().authenticated();
-
-        http.sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS);
-        http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
-
-        http.csrf().disable();
-        http.cors().configurationSource(request -> corsConfiguration);
-    }
-
-    @Override
-    public void configure(WebSecurity web) throws Exception{
-        web.ignoring()
-        .antMatchers("/v2/api-docs", "/configuration/ui", "/swagger-resources/**", "/configuration/**", "/swagger-ui.html", "/webjars/**");
+    /**
+     * Na produkcji frontend woła API przez nginx z tego samego originu, więc CORS nie jest tam potrzebny;
+     * lista originów służy lokalnemu dev (ng serve na :4200) i jest konfigurowalna przez
+     * APP_CORS_ALLOWED_ORIGINS.
+     */
+    private CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(allowedOrigins);
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(List.of("Authorization", "Cache-Control", "Content-Type"));
+        config.setExposedHeaders(List.of("Authorization"));
+        config.setAllowCredentials(true);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", config);
+        return source;
     }
 }

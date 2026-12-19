@@ -1,24 +1,17 @@
 package pl.printo3d.onedcutter.cutter1d.services;
 
-import java.util.Optional;
-import java.util.stream.Collectors;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import pl.printo3d.onedcutter.cutter1d.dto.UserDTO;
 import pl.printo3d.onedcutter.cutter1d.dto.UserRegisterDTO;
 import pl.printo3d.onedcutter.cutter1d.dto.UserUpdateDTO;
+import pl.printo3d.onedcutter.cutter1d.exceptions.project.ProjectDoesntExistException;
 import pl.printo3d.onedcutter.cutter1d.exceptions.user.BadCredentialsException;
 import pl.printo3d.onedcutter.cutter1d.exceptions.user.UserDoesntExistsException;
 import pl.printo3d.onedcutter.cutter1d.exceptions.user.UserExistsException;
+import pl.printo3d.onedcutter.cutter1d.models.project.ProjectModel;
 import pl.printo3d.onedcutter.cutter1d.models.user.AuthRequest;
 import pl.printo3d.onedcutter.cutter1d.models.user.AuthResponse;
 import pl.printo3d.onedcutter.cutter1d.models.user.UserModel;
@@ -26,107 +19,79 @@ import pl.printo3d.onedcutter.cutter1d.repo.UserRepo;
 import pl.printo3d.onedcutter.cutter1d.utility.JWTUtil;
 
 @Service
+@Transactional
 public class UserService {
 
     private final UserRepo userRepo;
     private final JWTUtil jwtUtil;
+    private final PasswordEncoder passwordEncoder;
+    private final CurrentUserService currentUser;
 
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
-
-    public UserService(UserRepo userRepo, JWTUtil jwtUtil) {
+    public UserService(UserRepo userRepo, JWTUtil jwtUtil, PasswordEncoder passwordEncoder, CurrentUserService currentUser) {
         this.userRepo = userRepo;
         this.jwtUtil = jwtUtil;
+        this.passwordEncoder = passwordEncoder;
+        this.currentUser = currentUser;
     }
 
-    /**
-     * Logowanko
-     *
-     * @param aRequest
-     * @return
-     */
-    public AuthResponse doLogin(AuthRequest aRequest) {
-
-        UserModel userModel = userRepo.findByUsername(aRequest.getUsername());
-
-        if (userModel != null) {
-            if (passwordEncoder().matches(aRequest.getPassword(), userModel.getPassword())) {
-                return new AuthResponse(jwtUtil.generateToken(userModel)); // git, zwroc token
-            } else
-                throw new BadCredentialsException("Bad credentials error.");
-        } else {
-            throw new UserDoesntExistsException("User doesnt exist.");
+    @Transactional(readOnly = true)
+    public AuthResponse doLogin(AuthRequest request) {
+        UserModel user = userRepo.findByUsername(request.getUsername());
+        // Jeden komunikat dla złego loginu i hasła — nie zdradzamy, które konta istnieją.
+        if (user == null || request.getPassword() == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new BadCredentialsException("Nieprawidłowy login lub hasło.");
         }
+        return new AuthResponse(jwtUtil.generateToken(user));
     }
 
-    /**
-     * Rejestruje usera
-     * 
-     * @param UserRegisterDTO
-     * @return UserDTO
-     */
-    public UserDTO addUser(UserRegisterDTO userRegisterDTO) {
-        if (!userRegisterDTO.getUsername().equals("") && !userRegisterDTO.getPassword().equals("") && !userRegisterDTO.getEmail().equals("")) {
-            if (!userRepo.existsByUsername(userRegisterDTO.getUsername()) && !userRepo.existsByEmail(userRegisterDTO.getEmail())) {
-                UserModel userToSave = new UserModel(userRegisterDTO);
-                userToSave.setPassword(passwordEncoder().encode(userRegisterDTO.getPassword()));
-                userRepo.save(userToSave);
-
-                userToSave.setActiveProjectId(userToSave.getSavedProjectModels().get(0).getId().intValue());
-                userRepo.save(userToSave);
-                return new UserDTO(userToSave);
-            } else {
-                throw new UserExistsException("User already exists!");
-            }
-        } else {
-            throw new BadCredentialsException("Bad credentials!");
+    public UserDTO addUser(UserRegisterDTO dto) {
+        if (userRepo.existsByUsername(dto.getUsername())) {
+            throw new UserExistsException("Użytkownik o tej nazwie już istnieje.");
         }
+        if (userRepo.existsByEmail(dto.getEmail())) {
+            throw new UserExistsException("Konto z tym adresem e-mail już istnieje.");
+        }
+        UserModel user = new UserModel(dto);
+        user.setPassword(passwordEncoder.encode(dto.getPassword()));
+        user.getSavedProjectModels().add(ProjectModel.createDefault("Default project"));
+        user.refreshProjectCount();
+        userRepo.save(user); // nadaje id projektowi
+        user.activate(user.getSavedProjectModels().get(0));
+        return new UserDTO(userRepo.save(user));
     }
 
-
+    @Transactional(readOnly = true)
     public UserDTO getUser() {
-        UserDetails userDetails = (UserDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        return new UserDTO((UserModel) userRepo.findByUsername(userDetails.getUsername()));
+        return new UserDTO(currentUser.get());
     }
 
-
-    public UserDTO updateUser(UserUpdateDTO userUpdateDTO) {
-        UserDetails userDetails = (UserDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        UserModel userModel = (UserModel) userRepo.findByUsername(userDetails.getUsername());
-
-        if (userRepo.findByUuid(userModel.getUuid()) != null) {
-            userModel.setPhone(userUpdateDTO.getPhone());
-            userModel.setWebsite(userUpdateDTO.getWebsite());
-
-            if (userUpdateDTO.getactiveProjectId() != null) {
-                userModel.setActiveProjectId(userUpdateDTO.getactiveProjectId());
-            }
-
-            userModel.setActiveProjectModel(userModel.getSavedProjectModels().stream()
-                    .filter(e -> e.getId() == Long.valueOf(userModel.getActiveProjectId())).collect(Collectors.toList())
-                    .get(0));
-
-            userRepo.save(userModel);
-            return new UserDTO(userModel);
+    /** Aktualizuje tylko pola przysłane (null = bez zmian), więc zmiana aktywnego projektu nie czyści profilu. */
+    public UserDTO updateUser(UserUpdateDTO dto) {
+        UserModel user = currentUser.get();
+        if (dto.getPhone() != null) {
+            user.setPhone(dto.getPhone());
         }
-        throw new UserDoesntExistsException("Cannot update, user doesn't exist.");
+        if (dto.getWebsite() != null) {
+            user.setWebsite(dto.getWebsite());
+        }
+        if (dto.getActiveProjectId() != null) {
+            long wanted = dto.getActiveProjectId();
+            ProjectModel project = user.getSavedProjectModels().stream()
+                    .filter(p -> p.getId() != null && p.getId() == wanted)
+                    .findFirst()
+                    .orElseThrow(() -> new ProjectDoesntExistException("Nie znaleziono projektu."));
+            user.activate(project);
+        }
+        return new UserDTO(userRepo.save(user));
     }
-
 
     public void removeUser(String uuid) {
-        UserModel userModel = userRepo.findByUsername(
-                ((UserDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal()).getUsername());
-
-        if ((userRepo.findByUuid(uuid) != null) && userModel.getUuid().equals(uuid)) {
-            userRepo.deleteByUuid(uuid);
-        } else
-            throw new UserDoesntExistsException("No such user, or you don't have access to delete this user.");
-    }
-
-
-    public void saveUserEntity(UserModel userModel) {
-        userRepo.save(userModel);
+        UserModel user = currentUser.get();
+        if (!user.getUuid().equals(uuid)) {
+            throw new UserDoesntExistsException("Nie możesz usunąć tego użytkownika.");
+        }
+        user.activate(null);
+        userRepo.save(user);
+        userRepo.delete(user);
     }
 }

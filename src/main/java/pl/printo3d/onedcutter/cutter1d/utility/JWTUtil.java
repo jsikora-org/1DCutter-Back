@@ -1,63 +1,56 @@
 package pl.printo3d.onedcutter.cutter1d.utility;
 
-import java.io.Serializable;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.function.Function;
 
+import javax.crypto.SecretKey;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.security.Keys;
 
+/**
+ * Tokeny HS256 podpisywane sekretem z konfiguracji (app.jwt.secret / JWT_SECRET). Wcześniej sekret był
+ * wpisany na sztywno ("secret") w publicznym repo, więc każdy mógł podrobić token dowolnego użytkownika.
+ */
 @Component
-public class JWTUtil implements Serializable {
+public class JWTUtil {
 
-    private String secret = "secret";
-    private static final long serialVersionUID = -2540185145626017488L;
-    public static final long JWT_TOKEN_TIME = 12 * 60 * 60; // 12 h?
-    // public static final long JWT_TOKEN_TIME = 1*60; // 1min ?
+    public static final Duration TOKEN_VALIDITY = Duration.ofHours(12);
 
-    public String generateToken(UserDetails uDetails) {
-        Map<String, Object> claim = new HashMap<>();
+    private final SecretKey key;
 
-        return makeToken(claim, uDetails.getUsername());
+    public JWTUtil(@Value("${app.jwt.secret}") String secret) {
+        byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length < 32) {
+            throw new IllegalStateException("app.jwt.secret musi mieć co najmniej 32 bajty (HS256).");
+        }
+        this.key = Keys.hmacShaKeyFor(bytes);
     }
 
-    private String makeToken(Map<String, Object> claim, String username) {
-        return Jwts.builder().setClaims(claim).setSubject(username).setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + JWT_TOKEN_TIME * 1000))
-                .signWith(SignatureAlgorithm.HS512, secret).compact();
+    public String generateToken(UserDetails userDetails) {
+        long now = System.currentTimeMillis();
+        return Jwts.builder()
+                .subject(userDetails.getUsername())
+                .issuedAt(new Date(now))
+                .expiration(new Date(now + TOKEN_VALIDITY.toMillis()))
+                .signWith(key)
+                .compact();
     }
 
-    public String getUsernameFromToken(String token) {
-        return getClaimFromToken(token, Claims::getSubject);
+    /**
+     * Zwraca nazwę użytkownika z poprawnego, niewygasłego tokena.
+     *
+     * @throws JwtException gdy token jest zły, podrobiony albo wygasły
+     */
+    public String validateAndGetUsername(String token) {
+        Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+        return claims.getSubject();
     }
-
-    private boolean czyTokenJestStaryJakParowaZZabki(String token) {
-        final Date expirationDate = getExpirationDateFromToken(token);
-        return expirationDate.before(new Date());
-    }
-
-    public Date getExpirationDateFromToken(String token) {
-        return getClaimFromToken(token, Claims::getExpiration);
-    }
-
-    public <T> T getClaimFromToken(String token, Function<Claims, T> claimsResolva) {
-        final Claims claims = getAllClaimsFromToken(token);
-        return claimsResolva.apply(claims);
-    }
-
-    private Claims getAllClaimsFromToken(String token) {
-        return Jwts.parser().setSigningKey(secret).parseClaimsJws(token).getBody();
-    }
-
-    // validate
-    public boolean validateToken(String token, UserDetails uDetails) {
-        return (uDetails.getUsername().equals(getUsernameFromToken(token)) && !czyTokenJestStaryJakParowaZZabki(token));
-    }
-
 }

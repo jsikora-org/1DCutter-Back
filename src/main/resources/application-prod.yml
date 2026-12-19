@@ -1,15 +1,12 @@
 # Profil k3s (SPRING_PROFILES_ACTIVE=prod w deployment/k8s/prod/backend-deployment.yaml).
-# Postgres na 192.168.0.6, tak jak dev-whisper/CarWash — lokalny dev nadal na MySQL z application.yml.
-# Schemat zakłada Hibernate (hbm2ddl.auto: update z application.yml), baza musi tylko istnieć.
+# Postgres na 192.168.0.6, tak jak dev-whisper/CarWash. Schemat zakłada Hibernate (ddl-auto: update).
 spring:
   datasource:
     url: jdbc:postgresql://${DB_HOST:192.168.0.6}:${DB_PORT:5432}/${DB_NAME:onedcutter_prod}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
-    driver-class-name: org.postgresql.Driver
 
-management:
-  endpoint:
-    health:
-      probes:
-        enabled: true
+app:
+  jwt:
+    # Bez wartości domyślnej — brak JWT_SECRET = backend nie wstaje (zamiast startu z publicznym sekretem).
+    secret: ${JWT_SECRET}

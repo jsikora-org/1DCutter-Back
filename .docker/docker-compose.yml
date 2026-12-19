@@ -1,11 +1,18 @@
-version: "3"
-
+# Lokalna baza do dev — ten sam silnik co na produkcji (Postgres na 192.168.0.6).
+# Dane logowania zgodne z domyślnymi w src/main/resources/application.yml.
 services:
-  mysql:
-    image: mysql:latest
-    container_name: onedcutter
-    restart: always
+  postgres:
+    image: postgres:16-alpine
+    container_name: onedcutter-db
+    restart: unless-stopped
     ports:
-      - "3306:3306"
-    env_file:
-      - .env
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: onedcutter
+      POSTGRES_USER: onedcutter
+      POSTGRES_PASSWORD: onedcutter
+    volumes:
+      - onedcutter-db:/var/lib/postgresql/data
+
+volumes:
+  onedcutter-db:

@@ -6,16 +6,11 @@ https://cutter.grawires.pl/
 
 ![1dcutter](https://user-images.githubusercontent.com/17216772/209470560-a651757f-14c1-4861-8134-fb1e686b36d7.png)
 
-# Deploy local
+# Local dev
 
-1. Create file named ".env" with your credentials localy inside ".docker/" folder:
+Spring Boot 3.5 / Java 21 / PostgreSQL.
 
-MYSQL_NAME=onedcutter
-MYSQL_ROOT_USER=root
-MYSQL_ROOT_PASSWORD=mysqlpass
-MYSQL_DATABASE=onedcutter
-MYSQL_USER=user
-MYSQL_PASSWORD=pass
+1. `docker compose -f .docker/docker-compose.yml up -d` — Postgres z danymi zgodnymi z `application.yml`
+2. `mvn spring-boot:run` (API na :8080, Swagger UI: `/swagger-ui.html`)
 
-2. Run docker-compose.yml
-3. Run application
+Produkcja: k3s, workflow `.github/workflows/deploy-prod-k3s.yml` (sekrety w GitHub Environment `prod`: `DB_USERNAME`, `DB_PASSWORD`, opcjonalnie `JWT_SECRET`).

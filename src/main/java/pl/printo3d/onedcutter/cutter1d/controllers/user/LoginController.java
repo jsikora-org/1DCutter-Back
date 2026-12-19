@@ -1,8 +1,8 @@
 package pl.printo3d.onedcutter.cutter1d.controllers.user;
 
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -14,7 +14,6 @@ import pl.printo3d.onedcutter.cutter1d.models.user.AuthRequest;
 import pl.printo3d.onedcutter.cutter1d.models.user.AuthResponse;
 import pl.printo3d.onedcutter.cutter1d.services.UserService;
 
-@CrossOrigin(origins = { "http://localhost:4200", "http://10.0.2.2:8080" })
 @RestController
 @RequestMapping("/user")
 public class LoginController {
@@ -26,7 +25,7 @@ public class LoginController {
     }
 
     @RequestMapping(value = "/register", method = RequestMethod.POST)
-    public ResponseEntity<UserDTO> registerForm(@RequestBody UserRegisterDTO userRegisterDTO) {
+    public ResponseEntity<UserDTO> registerForm(@Valid @RequestBody UserRegisterDTO userRegisterDTO) {
         return ResponseEntity.status(HttpStatus.CREATED).body(userService.addUser(userRegisterDTO));
     }
 

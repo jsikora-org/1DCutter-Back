@@ -1,9 +1,9 @@
 package pl.printo3d.onedcutter.cutter1d.models.project;
 
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -32,6 +32,14 @@ public class CutOptions {
 
 
     public CutOptions() {
+    }
+
+    public void copyFrom(CutOptions other) {
+        this.optionStackResult = other.isOptionStackResult();
+        this.optionSzrank = other.getOptionSzrank();
+        this.optionPrice = other.isOptionPrice();
+        this.optionAlgo = other.isOptionAlgo();
+        this.optionIterations = other.getOptionIterations();
     }
 
     public CutOptions(boolean optionStackResult, Double optionSzrank, boolean optionPrice, boolean optionAlgo, Integer optionIterations) {

@@ -1,42 +1,64 @@
 package pl.printo3d.onedcutter.cutter1d.exceptions;
 
+import java.util.Map;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import pl.printo3d.onedcutter.cutter1d.exceptions.project.NoProjectStorageSpaceException;
 import pl.printo3d.onedcutter.cutter1d.exceptions.project.ProjectDoesntExistException;
+import pl.printo3d.onedcutter.cutter1d.exceptions.project.ProjectRemovalException;
+import pl.printo3d.onedcutter.cutter1d.exceptions.user.BadCredentialsException;
 import pl.printo3d.onedcutter.cutter1d.exceptions.user.RegisterErrorException;
 import pl.printo3d.onedcutter.cutter1d.exceptions.user.UserDoesntExistsException;
 import pl.printo3d.onedcutter.cutter1d.exceptions.user.UserExistsException;
 
-@ControllerAdvice
+/**
+ * Błędy jako JSON {"message": "..."} — tekst jest pokazywany użytkownikowi. Wcześniej handler łapał
+ * springowy BadCredentialsException, a serwis rzucał własny o tej samej nazwie, więc złe hasło dawało 500.
+ */
+@RestControllerAdvice
 public class GlobalExceptionHandler {
-    
+
     @ExceptionHandler(BadCredentialsException.class)
-    public ResponseEntity<String> handleBadCredentials(BadCredentialsException exception){
-        return new ResponseEntity<String>(exception.getMessage(), HttpStatus.BAD_REQUEST);
+    public ResponseEntity<Map<String, String>> badCredentials(BadCredentialsException e) {
+        return body(HttpStatus.UNAUTHORIZED, e.getMessage());
     }
-    @ExceptionHandler(UserExistsException.class)
-    public ResponseEntity<String> handleUserExists(UserExistsException exception){
-        return new ResponseEntity<String>(exception.getMessage(), HttpStatus.BAD_REQUEST);
+
+    @ExceptionHandler({ UserExistsException.class, NoProjectStorageSpaceException.class, ProjectRemovalException.class })
+    public ResponseEntity<Map<String, String>> conflict(RuntimeException e) {
+        return body(HttpStatus.CONFLICT, e.getMessage());
     }
-    @ExceptionHandler(UserDoesntExistsException.class)
-    public ResponseEntity<String> handleUserExists(UserDoesntExistsException exception){
-        return new ResponseEntity<String>(exception.getMessage(), HttpStatus.NOT_FOUND);
+
+    @ExceptionHandler({ UserDoesntExistsException.class, ProjectDoesntExistException.class })
+    public ResponseEntity<Map<String, String>> notFound(RuntimeException e) {
+        return body(HttpStatus.NOT_FOUND, e.getMessage());
     }
+
     @ExceptionHandler(RegisterErrorException.class)
-    public ResponseEntity<String> handleRegisterError(RegisterErrorException exception){
-        return new ResponseEntity<String>(exception.getMessage(), HttpStatus.BAD_REQUEST);
+    public ResponseEntity<Map<String, String>> registerError(RegisterErrorException e) {
+        return body(HttpStatus.BAD_REQUEST, e.getMessage());
     }
-    @ExceptionHandler(ProjectDoesntExistException.class)
-    public ResponseEntity<String> handleRegisterError(ProjectDoesntExistException exception){
-        return new ResponseEntity<String>(exception.getMessage(), HttpStatus.NOT_FOUND);
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, String>> validation(MethodArgumentNotValidException e) {
+        String msg = e.getBindingResult().getFieldErrors().stream()
+                .map(fe -> fe.getDefaultMessage())
+                .findFirst()
+                .orElse("Nieprawidłowe dane.");
+        return body(HttpStatus.BAD_REQUEST, msg);
     }
-    @ExceptionHandler(NoProjectStorageSpaceException.class)
-    public ResponseEntity<String> handleRegisterError(NoProjectStorageSpaceException exception){
-        return new ResponseEntity<String>(exception.getMessage(), HttpStatus.FORBIDDEN);
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> unreadable(HttpMessageNotReadableException e) {
+        return body(HttpStatus.BAD_REQUEST, "Nieprawidłowe dane.");
+    }
+
+    private static ResponseEntity<Map<String, String>> body(HttpStatus status, String message) {
+        return ResponseEntity.status(status).body(Map.of("message", message == null ? status.getReasonPhrase() : message));
     }
 }

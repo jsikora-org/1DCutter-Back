@@ -58,6 +58,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DB_USERNAME: ${{ secrets.DB_USERNAME }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
         run: |
           set -euo pipefail
           cd deployment/k8s/prod
@@ -65,7 +66,7 @@ jobs:
           kubectl apply -f namespace.yaml
           ./create-secrets.sh
 
-          CONFIG_CHECKSUM=$(printf '%s' "$DB_USERNAME$DB_PASSWORD" | sha256sum | cut -d' ' -f1)
+          CONFIG_CHECKSUM=$(kubectl -n onedcutter-prod get secret onedcutter-secrets -o jsonpath="{.data}" | sha256sum | cut -d" " -f1)
           export CONFIG_CHECKSUM
 
           for f in backend-deployment.yaml services.yaml; do

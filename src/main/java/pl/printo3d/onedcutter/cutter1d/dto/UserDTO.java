@@ -22,38 +22,21 @@ public class UserDTO {
     private Integer activeProjectId;
 
     private ProjectModel activeProjectModel;
-    private List<ProjectModel> savedProjectModels = new ArrayList<ProjectModel>();
+    private List<ProjectModel> savedProjectModels = new ArrayList<>();
 
     public UserDTO() {
     }
 
-    public UserDTO(UserModel userModel){
-        this.uuid       = userModel.getUuid();
-        this.username   = userModel.getUsername();
-        this.role       = userModel.getRole();
-        this.email      = userModel.getEmail();
-        this.phone      = userModel.getPhone();
-        this.website    = userModel.getWebsite();
-        this.numberOfSavedItems = userModel.getNumberOfSavedItems();
-        this.activeProjectId    = userModel.getActiveProjectId();
-        this.activeProjectModel = userModel.getActiveProjectModel();
-        this.savedProjectModels = userModel.getSavedProjectModels(); // todo: out!
-    }
-
-    public UserModel toEntity(){
-        UserModel userModel = new UserModel();
-
-        userModel.setUuid(this.uuid);
-        userModel.setUsername(this.username);
-        userModel.setRole(this.role);
-        userModel.setEmail(this.email);
-        userModel.setPhone(this.phone);
-        userModel.setWebsite(this.website);
-        userModel.setNumberOfSavedItems(this.numberOfSavedItems);
-        userModel.setActiveProjectId(this.activeProjectId);
-        userModel.setActiveProjectModel(this.activeProjectModel);
-        userModel.setSavedProjectModels(this.savedProjectModels);
-
-        return userModel;
+    public UserDTO(UserModel user) {
+        this.uuid = user.getUuid();
+        this.username = user.getUsername();
+        this.role = user.getRole();
+        this.email = user.getEmail();
+        this.phone = user.getPhone();
+        this.website = user.getWebsite();
+        this.savedProjectModels = user.getSavedProjectModels();
+        this.numberOfSavedItems = savedProjectModels.size();
+        this.activeProjectModel = user.getActiveProject();
+        this.activeProjectId = activeProjectModel == null ? null : Math.toIntExact(activeProjectModel.getId());
     }
 }
