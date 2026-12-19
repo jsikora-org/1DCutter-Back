@@ -39,6 +39,16 @@ public class ResultModel {
     private List<ResultBar> remainBars = new ArrayList<ResultBar>();
     private List<ResultBar> resultRemainingPieces = new ArrayList<ResultBar>();
 
+    /** Użyta metoda (enum Algorithm). */
+    private String algorithm;
+    /** Liczba różnych rozkrojów (wzorów). */
+    private Integer patternCount;
+    /** Dolna granica z relaksacji LP (MIN_WASTE/MIN_PATTERNS): materiał albo koszt, patrz lowerBoundKind. */
+    private Double lowerBound;
+    private String lowerBoundKind;
+    /** Wynik równy dolnej granicy = udowodnione optimum. */
+    private Boolean provenOptimal;
+
     public ResultModel() {
     }
 

@@ -29,6 +29,10 @@ public class CutOptions {
     private boolean optionPrice;
     private boolean optionAlgo;
     private Integer optionIterations;
+    /** Nazwa z enuma Algorithm; null = zgodnie z optionAlgo (stare projekty). */
+    private String algorithm;
+    /** MIN_PATTERNS: dopuszczalny dodatkowy materiał względem minimum, w procentach. */
+    private Double optionWasteTolerance;
 
 
     public CutOptions() {
@@ -40,6 +44,8 @@ public class CutOptions {
         this.optionPrice = other.isOptionPrice();
         this.optionAlgo = other.isOptionAlgo();
         this.optionIterations = other.getOptionIterations();
+        this.algorithm = other.getAlgorithm();
+        this.optionWasteTolerance = other.getOptionWasteTolerance();
     }
 
     public CutOptions(boolean optionStackResult, Double optionSzrank, boolean optionPrice, boolean optionAlgo, Integer optionIterations) {

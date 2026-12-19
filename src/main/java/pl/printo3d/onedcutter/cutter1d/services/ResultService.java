@@ -104,7 +104,7 @@ public class ResultService {
         }
         resultWasteProcent = (resultWaste / resultUsed) * 100.0;
 
-        resultToChange.setResultWaste(resultWasteProcent);
+        resultToChange.setResultWaste(resultWaste);
         resultToChange.setResultWasteProcent(resultWasteProcent);
         resultToChange.setResultUsed(resultUsed);
         resultToChange.setResultUsedProcent(100 - resultWasteProcent);
