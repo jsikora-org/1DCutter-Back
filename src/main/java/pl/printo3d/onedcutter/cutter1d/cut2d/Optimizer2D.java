@@ -38,6 +38,7 @@ public final class Optimizer2D {
     public static final int MAX_PART_ROWS = 500;
     public static final int MAX_PIECES = 5000;
     static final double MAX_DIMENSION = 100_000;
+    static final int MAX_OUTLINE_POINTS = 200;
     private static final int UNLIMITED = 10_000;
 
     private final Input input;
@@ -111,6 +112,7 @@ public final class Optimizer2D {
             if (p.quantity() == null || p.quantity() < 1) {
                 throw new InvalidInputException("Ilość formatek musi być większa od zera.");
             }
+            checkOutline(p.outline());
             pieces += p.quantity();
         }
         if (pieces > MAX_PIECES) {
@@ -120,6 +122,16 @@ public final class Optimizer2D {
         if (o != null && (nz(o.kerf()) < 0 || nz(o.kerf()) > 50 || nz(o.trim()) < 0 || nz(o.trim()) > 200
                 || nz(o.edgeThickness()) < 0 || nz(o.edgeThickness()) > 10)) {
             throw new InvalidInputException("Nieprawidłowe ustawienia (rzaz 0–50, obrzeże 0–200, okleina 0–10).");
+        }
+    }
+
+    private static void checkOutline(List<List<Double>> outline) {
+        if (outline == null) {
+            return;
+        }
+        if (outline.size() < 3 || outline.size() > MAX_OUTLINE_POINTS || outline.stream().anyMatch(c -> c == null || c.size() != 2
+                || c.stream().anyMatch(v -> v == null || !(v >= 0) || v > MAX_DIMENSION))) {
+            throw new InvalidInputException("Nieprawidłowy kształt formatki.");
         }
     }
 

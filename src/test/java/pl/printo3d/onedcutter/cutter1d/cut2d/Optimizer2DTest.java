@@ -51,6 +51,24 @@ class Optimizer2DTest {
     }
 
     @Test
+    void shaped_part_is_placed_as_its_rectangle_and_a_broken_outline_is_rejected() {
+        List<List<Double>> corner = List.of(List.of(0d, 0d), List.of(600d, 0d), List.of(600d, 200d), List.of(300d, 400d), List.of(0d, 400d));
+        Input in = new Input(List.of(sheet(2000, 1000, 5)), List.of(shaped(corner)), options(3, 5, true, "AUTO"));
+        Result r = Optimizer2D.optimize(in, System.nanoTime() + SECOND / 2);
+        assertValid(in, r);
+        assertThat(r.summary().parts()).isEqualTo(2);
+        for (List<List<Double>> bad : List.of(List.of(List.of(0d, 0d), List.of(1d, 1d)), List.of(List.of(0d, 0d), List.of(1d), List.of(2d, 2d)),
+                List.of(List.of(0d, 0d), List.of(-5d, 1d), List.of(2d, 2d)))) {
+            Input broken = new Input(in.sheets(), List.of(shaped(bad)), in.options());
+            assertThatThrownBy(() -> Optimizer2D.optimize(broken, System.nanoTime() + SECOND)).hasMessageContaining("kształt");
+        }
+    }
+
+    private static Part shaped(List<List<Double>> outline) {
+        return new Part("Wieniec", 600d, 400d, null, null, 2, false, false, false, false, false, outline);
+    }
+
+    @Test
     void perfect_fit_uses_one_sheet_completely() {
         // 4 × 1000×500 na 2000×1000 bez rzazu i obrzeża = 100%
         Input in = new Input(List.of(sheet(2000, 1000, 5)), List.of(part("A", 1000, 500, 4, false)), options(0, 0, true, "AUTO"));

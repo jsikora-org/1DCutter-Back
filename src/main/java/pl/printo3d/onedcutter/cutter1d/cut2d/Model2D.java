@@ -2,6 +2,8 @@ package pl.printo3d.onedcutter.cutter1d.cut2d;
 
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 /**
  * Dane wejściowe i wynik rozkroju 2D (API i zapis projektu jako JSON). Wymiary w mm.
  * Długość = wymiar wzdłuż słoju / dłuższej krawędzi płyty (oś X), szerokość = oś Y.
@@ -23,9 +25,16 @@ public final class Model2D {
     /**
      * Formatka. grain = zachowaj kierunek słoju (bez obrotu). edgeL1/edgeL2 = okleina na krawędziach długich
      * (wzdłuż długości), edgeW1/edgeW2 = na krótkich.
+     * outline = narożniki [wzdłuż długości, wzdłuż szerokości] formatki, która nie jest prostokątem; długość × szerokość
+     * to wtedy prostokąt, z którego się ją wycina, i ten prostokąt układa optymalizator. null = zwykły prostokąt.
      */
     public record Part(String name, Double length, Double width, Double thickness, String material, Integer quantity,
-            Boolean grain, Boolean edgeL1, Boolean edgeL2, Boolean edgeW1, Boolean edgeW2) {
+            Boolean grain, Boolean edgeL1, Boolean edgeL2, Boolean edgeW1, Boolean edgeW2,
+            @JsonInclude(JsonInclude.Include.NON_NULL) List<List<Double>> outline) {
+        public Part(String name, Double length, Double width, Double thickness, String material, Integer quantity,
+                Boolean grain, Boolean edgeL1, Boolean edgeL2, Boolean edgeW1, Boolean edgeW2) {
+            this(name, length, width, thickness, material, quantity, grain, edgeL1, edgeL2, edgeW1, edgeW2, null);
+        }
     }
 
     /** firstCut: LENGTH (pasy wzdłuż długości płyty), WIDTH (w poprzek), AUTO. */

@@ -136,11 +136,14 @@ class AccountAndSheetApiTest {
         edited.put("projectName", "Kuchnia");
         edited.put("projectResults", "{\"sheets\":[]}");
         ((ObjectNode) edited.get("parts").get(0)).put("quantity", 7);
+        ((ObjectNode) edited.get("parts").get(0)).putArray("outline").add(corner(0, 0)).add(corner(720.5, 0)).add(corner(0, 560));
         mvc.perform(auth(patch("/user/sheet-projects/" + first), token).contentType(MediaType.APPLICATION_JSON).content(edited.toString()))
                 .andExpect(status().isOk());
         JsonNode reloaded = body(mvc.perform(auth(get("/user/sheet-projects"), token))).get("projects").get(0);
         assertThat(reloaded.get("projectName").asText()).isEqualTo("Kuchnia");
         assertThat(reloaded.get("parts").get(0).get("quantity").asInt()).isEqualTo(7);
+        assertThat(reloaded.get("parts").get(0).get("outline").toString()).isEqualTo("[[0.0,0.0],[720.5,0.0],[0.0,560.0]]");
+        assertThat(reloaded.get("parts").get(1).has("outline")).isFalse();
         assertThat(reloaded.get("projectResults").asText()).isEqualTo("{\"sheets\":[]}");
 
         // kopia staje się aktywna
@@ -155,6 +158,10 @@ class AccountAndSheetApiTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.activeProjectId").value(first));
         mvc.perform(auth(delete("/user/sheet-projects/" + copy.get("id").asLong()), token)).andExpect(status().isNoContent());
         mvc.perform(auth(delete("/user/sheet-projects/" + first), token)).andExpect(status().isConflict());
+    }
+
+    private static JsonNode corner(double x, double y) {
+        return com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.arrayNode().add(x).add(y);
     }
 
     @Test
