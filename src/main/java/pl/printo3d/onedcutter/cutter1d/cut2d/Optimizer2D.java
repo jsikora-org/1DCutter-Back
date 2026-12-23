@@ -49,13 +49,15 @@ public final class Optimizer2D {
     private final String firstCut;
     private final boolean byPrice;
     private final long deadline;
+    private final int maxTries;
     private final Random random = new Random(42);
 
     /** Wymiary do cięcia (po ew. odjęciu okleiny), w jednostkach SCALE. */
     private final int[] partLen;
     private final int[] partWid;
 
-    private Optimizer2D(Input input, long deadlineNanos) {
+    private Optimizer2D(Input input, long deadlineNanos, int maxTries) {
+        this.maxTries = maxTries;
         this.input = input;
         this.opt = input.options() != null ? input.options()
                 : new Options(0d, 0d, true, "AUTO", false, 0d, false, 0d, 0d);
@@ -79,8 +81,13 @@ public final class Optimizer2D {
     }
 
     public static Result optimize(Input input, long deadlineNanos) {
+        return optimize(input, deadlineNanos, 20_000);
+    }
+
+    /** maxTries = ile zaburzeń na płytę. Mała liczba kończy przed czasem, więc wynik nie zależy od obciążenia serwera. */
+    static Result optimize(Input input, long deadlineNanos, int maxTries) {
         validate(input);
-        return new Optimizer2D(input, deadlineNanos).run();
+        return new Optimizer2D(input, deadlineNanos, maxTries).run();
     }
 
     // ------------------------------------------------------------------ walidacja
@@ -320,7 +327,7 @@ public final class Optimizer2D {
         Layout best = layout;
         List<Packers.Item> order = new ArrayList<>(layout.order());
         int iter = 0;
-        while (System.nanoTime() < until && iter++ < 20_000) {
+        while (System.nanoTime() < until && iter++ < maxTries) {
             List<Packers.Item> candidate = new ArrayList<>(best.order());
             int swaps = 1 + random.nextInt(3);
             for (int k = 0; k < swaps; k++) {

@@ -16,7 +16,7 @@ import pl.printo3d.onedcutter.cutter1d.cut2d.Quote2D;
 @RestController
 public class InternalQuoteController {
 
-    static final long BUDGET_MS = 6000;
+    static final long BUDGET_MS = 15_000;
 
     @PostMapping("/internal/quote2d")
     public ResponseEntity<Quote2D.Quote> quote(@RequestBody Quote2D.Request request, HttpServletRequest http) {

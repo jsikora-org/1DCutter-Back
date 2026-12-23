@@ -117,6 +117,16 @@ class Quote2DTest {
     }
 
     @Test
+    void the_same_question_gets_the_same_answer() {
+        List<QuotePart> many = new java.util.ArrayList<>();
+        for (int i = 0; i < 60; i++) {
+            many.add(part("a", 300 + 37 * (i % 13), 200 + 53 * (i % 7), 2));
+        }
+        Request r = new Request(List.of(board("a", true)), many, 4d, 10d, RATES);
+        assertThat(Quote2D.quote(r, 20_000)).isEqualTo(Quote2D.quote(r, 20_000));
+    }
+
+    @Test
     void nonsense_is_rejected() {
         assertThatThrownBy(() -> Quote2D.quote(new Request(List.of(board("a", true)), List.of(part("x", 1, 1, 1)), 4d, 10d, RATES), 100))
                 .isInstanceOf(InvalidInputException.class);

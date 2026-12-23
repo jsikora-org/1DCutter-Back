@@ -63,7 +63,7 @@ public final class Quote2D {
     public static Quote quote(Request in, long budgetMs) {
         validate(in);
         int runs = Math.max(1, in.materials().size()) * 4;
-        long perRun = Math.max(60, Math.min(700, budgetMs / runs));
+        long perRun = Math.max(60, Math.min(6000, budgetMs / runs));
         List<MaterialQuote> out = new ArrayList<>();
         Costs total = new Costs(0, 0, 0, 0, 0, 0);
         for (Material m : in.materials()) {
@@ -193,7 +193,17 @@ public final class Quote2D {
     }
 
     private static Result run(List<Sheet> sheets, List<Part> parts, Options options, long ms) {
-        return Optimizer2D.optimize(new Model2D.Input(sheets, parts, options), System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(ms));
+        return Optimizer2D.optimize(new Model2D.Input(sheets, parts, options), System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(ms),
+                tries(parts));
+    }
+
+    /**
+     * Cena nie może się zmieniać przy każdym otwarciu wyceny, więc szukanie kończy liczba prób, a nie zegar (ten jest tylko bezpiecznikiem).
+     * Jedna próba układa wszystkie formatki, stąd mniej prób dla większych zleceń.
+     */
+    private static int tries(List<Part> parts) {
+        long pieces = parts.stream().mapToLong(Part::quantity).sum();
+        return (int) Math.max(30, Math.min(20_000, 60_000_000 / Math.max(1, pieces * pieces)));
     }
 
     private static SheetLayout reindex(SheetLayout s, List<Integer> index) {
