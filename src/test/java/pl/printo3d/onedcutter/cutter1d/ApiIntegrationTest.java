@@ -38,6 +38,25 @@ class ApiIntegrationTest {
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
 
+    // ---------- wycena dla innych aplikacji ----------
+
+    private static final String QUOTE = """
+            {"materials":[{"key":"a","name":"Biała","length":2800,"width":2070,"price":200,"allowHalf":true}],
+             "parts":[{"name":"bok","material":"a","length":720,"width":510,"quantity":2,"grain":true,"bandingMm":720}],
+             "kerf":4,"trim":10,"rates":{"bandingMeter":5}}""";
+
+    @Test
+    void internal_quote_answers_inside_the_cluster_only() throws Exception {
+        JsonNode q = body(mvc.perform(post("/internal/quote2d").contentType(MediaType.APPLICATION_JSON).content(QUOTE)).andExpect(status().isOk()));
+        assertThat(q.at("/materials/0/halfSheets").asInt()).isEqualTo(1);
+        assertThat(q.at("/costs/total").asDouble()).isEqualTo(107.2);
+
+        for (String header : new String[] { "X-Real-IP", "X-Forwarded-For" }) {
+            mvc.perform(post("/internal/quote2d").header(header, "1.2.3.4").contentType(MediaType.APPLICATION_JSON).content(QUOTE))
+                    .andExpect(status().isNotFound());
+        }
+    }
+
     // ---------- rejestracja / logowanie ----------
 
     @Test

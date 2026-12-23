@@ -50,6 +50,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/user/register", "/user/auth", "/cutfree", "/cut2dfree").permitAll()
+                // tylko z wnętrza klastra: InternalQuoteController odrzuca zapytania, które przeszły przez proxy
+                .requestMatchers(HttpMethod.POST, "/internal/quote2d").permitAll()
                 .requestMatchers(HttpMethod.GET, "/share/**").permitAll()
                 .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/error").permitAll()
