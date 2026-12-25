@@ -376,7 +376,6 @@ public final class Optimizer2D {
         List<Sheet> sheets = input.sheets();
         double minL = nz(opt.minOffcutLength());
         double minW = nz(opt.minOffcutWidth());
-        boolean horizontalFirst = !"WIDTH".equals(firstCut);
 
         Map<String, SheetLayout> grouped = new LinkedHashMap<>();
         int cutCount = 0;
@@ -403,7 +402,7 @@ public final class Optimizer2D {
             }
             parts.sort(Comparator.comparingDouble(PlacedPart::y).thenComparingDouble(PlacedPart::x));
 
-            var dec = GuillotineDecomposition.of(placed, binW[l.stock()], binH[l.stock()], horizontalFirst);
+            var dec = cutPlan(placed, binW[l.stock()], binH[l.stock()]);
             List<Cut> cuts = null;
             List<Offcut> offcuts = new ArrayList<>();
             if (dec != null) {
@@ -486,6 +485,20 @@ public final class Optimizer2D {
                 sheetArea > 0 ? partsArea / sheetArea : 0, sheetArea - partsArea, usableOffcuts, cost, cutCount, cutLength,
                 edgeBanding, guillotine && allGuillotine, (System.nanoTime() - started) / 1_000_000);
         return new Result(sheetLayouts, unplaced, stock, summary);
+    }
+
+    /** Kolejność cięć. Przy AUTO pierwsze cięcie wybieramy tak, żeby największa resztka została w jednym kawałku. */
+    private GuillotineDecomposition.Decomposition cutPlan(List<Packers.Placed> placed, int w, int h) {
+        var first = GuillotineDecomposition.of(placed, w, h, !"WIDTH".equals(firstCut));
+        if (first == null || "WIDTH".equals(firstCut) || "LENGTH".equals(firstCut)) {
+            return first;
+        }
+        var other = GuillotineDecomposition.of(placed, w, h, false);
+        return other != null && biggestEmpty(other) > biggestEmpty(first) ? other : first;
+    }
+
+    private static long biggestEmpty(GuillotineDecomposition.Decomposition d) {
+        return d.empty().stream().mapToLong(e -> (long) e.w() * e.h()).max().orElse(0);
     }
 
     // ------------------------------------------------------------------ pomocnicze

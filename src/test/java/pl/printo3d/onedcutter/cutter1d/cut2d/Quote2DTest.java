@@ -95,6 +95,10 @@ class Quote2DTest {
         assertThat(q.paidSheets()).isEqualTo(1);
         assertThat(placed(q)).isEqualTo(5);
         assertThat(q.sheets().get(0).parts()).allSatisfy(p -> assertThat(p.x() + p.length()).isLessThanOrEqualTo(1558));
+        assertThat(q.sheets().get(0).offcuts()).anySatisfy(o -> {
+            assertThat(o.length()).isEqualTo(1228);
+            assertThat(o.width()).isEqualTo(2050);
+        });
     }
 
     @Test
