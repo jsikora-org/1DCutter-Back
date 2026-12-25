@@ -28,7 +28,8 @@ import pl.printo3d.onedcutter.cutter1d.cut2d.Model2D.UnplacedPart;
  * pozostałe formatki wieloma strategiami (kolejność × reguła dopasowania × reguła podziału) i bierzemy
  * ułożenie z największym wykorzystaniem płyty (albo najlepszym m²/zł przy kosztach). Gdy kilka rozmiarów
  * mieści całą resztę — bierzemy najmniejszy/najtańszy. Do końca budżetu czasu: losowe zaburzenia kolejności
- * najlepszego ułożenia (ziarno stałe — te same dane dają ten sam wynik).
+ * i strategii (ziarno stałe — te same dane dają ten sam wynik). Gdy na płytę weszło wszystko, wygrywa układ
+ * z największą resztką w jednym kawałku.
  */
 public final class Optimizer2D {
 
@@ -306,7 +307,7 @@ public final class Optimizer2D {
             List<Packers.Item> order = items.stream().sorted(cmp).toList();
             for (int k = 0; k < strategies.size(); k++) {
                 Packers.Packing p = strategies.get(k).apply(order);
-                if (best == null || better(p, best.packing())) {
+                if (best == null || better(p, best.packing(), order.size())) {
                     best = new Layout(stock, p, order, k);
                 }
             }
@@ -314,7 +315,10 @@ public final class Optimizer2D {
         return best;
     }
 
-    /** Losowe zaburzenia kolejności najlepszego ułożenia w przydzielonym wycinku czasu. */
+    /**
+     * Losowe zaburzenia kolejności i czasem inna strategia, w przydzielonym wycinku czasu. Dalej idziemy od każdego układu
+     * nie gorszego od bieżącego, bo same poprawy utykały na pierwszym dobrym i gubiły np. połówkę arkusza.
+     */
     private Layout improve(Layout layout, List<Packers.Item> remaining, int bw, int bh, int totalPieces) {
         long now = System.nanoTime();
         if (now >= deadline || layout.order().size() < 3) {
@@ -323,32 +327,46 @@ public final class Optimizer2D {
         // wycinek czasu proporcjonalny do udziału tej płyty w liczbie formatek
         double share = Math.max(0.1, layout.packing().placed().size() / (double) Math.max(1, remaining.size()));
         long until = Math.min(deadline, now + (long) ((deadline - now) * Math.min(1, share)));
-        var strategy = strategies(bw, bh).get(layout.strategy());
+        var strategies = strategies(bw, bh);
+        int pieces = layout.order().size();
         Layout best = layout;
-        List<Packers.Item> order = new ArrayList<>(layout.order());
-        int iter = 0;
-        while (System.nanoTime() < until && iter++ < maxTries) {
-            List<Packers.Item> candidate = new ArrayList<>(best.order());
-            int swaps = 1 + random.nextInt(3);
-            for (int k = 0; k < swaps; k++) {
-                int a = random.nextInt(candidate.size());
-                int b = Math.min(candidate.size() - 1, a + 1 + random.nextInt(Math.max(1, candidate.size() / 4)));
-                java.util.Collections.swap(candidate, a, b);
+        Layout current = layout;
+        for (int iter = 0; iter < maxTries && System.nanoTime() < until; iter++) {
+            List<Packers.Item> candidate = new ArrayList<>(current.order());
+            int moves = 1 + random.nextInt(3);
+            for (int k = 0; k < moves; k++) {
+                int a = random.nextInt(pieces);
+                int b = random.nextInt(pieces);
+                if (random.nextBoolean()) {
+                    java.util.Collections.swap(candidate, a, b);
+                } else {
+                    candidate.add(b, candidate.remove(a));
+                }
             }
-            Packers.Packing p = strategy.apply(candidate);
-            if (better(p, best.packing())) {
-                best = new Layout(layout.stock(), p, candidate, layout.strategy());
+            int strategy = random.nextInt(4) == 0 ? random.nextInt(strategies.size()) : current.strategy();
+            Packers.Packing p = strategies.get(strategy).apply(candidate);
+            if (p.area() >= current.packing().area()) {
+                current = new Layout(layout.stock(), p, candidate, strategy);
             }
-            order = candidate;
+            if (better(p, best.packing(), pieces)) {
+                best = new Layout(layout.stock(), p, candidate, strategy);
+            }
         }
         return best;
     }
 
-    private static boolean better(Packers.Packing a, Packers.Packing b) {
+    /**
+     * pieces = ile formatek było do ułożenia. Resztka rozstrzyga dopiero, gdy weszły wszystkie: na pełnych płytach
+     * różnicowałaby tylko układy, które bez tego są identyczne i tnie się je razem.
+     */
+    private static boolean better(Packers.Packing a, Packers.Packing b, int pieces) {
         if (a.area() != b.area()) {
             return a.area() > b.area();
         }
-        return a.placed().size() > b.placed().size();
+        if (a.placed().size() != b.placed().size()) {
+            return a.placed().size() > b.placed().size();
+        }
+        return a.placed().size() == pieces && a.biggestFree() > b.biggestFree();
     }
 
     // ------------------------------------------------------------------ wynik

@@ -22,7 +22,8 @@ final class Packers {
     record Placed(Item item, int x, int y, int w, int h, boolean rotated) {
     }
 
-    record Packing(List<Placed> placed, long area) {
+    /** biggestFree = największy wolny prostokąt, czyli resztka w jednym kawałku. */
+    record Packing(List<Placed> placed, long area, long biggestFree) {
     }
 
     record Rect(int x, int y, int w, int h) {
@@ -103,7 +104,11 @@ final class Packers {
                 free.add(b);
             }
         }
-        return new Packing(placed, area);
+        return new Packing(placed, area, biggest(free));
+    }
+
+    private static long biggest(List<Rect> free) {
+        return free.stream().mapToLong(Rect::area).max().orElse(0);
     }
 
     private static long[] score(Fit fit, Rect f, int w, int h) {
@@ -173,7 +178,7 @@ final class Packers {
             }
             free = prune(next);
         }
-        return new Packing(placed, area);
+        return new Packing(placed, area, biggest(free));
     }
 
     private static boolean intersects(Rect a, Rect b) {

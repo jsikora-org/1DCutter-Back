@@ -181,6 +181,15 @@ class Optimizer2DTest {
     }
 
     @Test
+    void identical_full_sheets_stay_one_layout() {
+        Input in = new Input(List.of(sheet(2800, 2070, 20)), List.of(part("A", 1300, 900, 12, false)), options(4, 10, true, "AUTO"));
+        Result r = Optimizer2D.optimize(in, System.nanoTime() + SECOND);
+        assertValid(in, r);
+        assertThat(r.sheets()).hasSize(1);
+        assertThat(r.sheets().get(0).count()).isEqualTo(3);
+    }
+
+    @Test
     void result_is_deterministic() {
         Input in = new Input(List.of(sheet(2800, 2070, 20)),
                 List.of(part("A", 713, 451, 9, false), part("B", 377, 290, 17, false), part("C", 1201, 333, 5, true)),

@@ -84,6 +84,49 @@ class Quote2DTest {
         assertThat(q.halfSheets()).isZero();
     }
 
+    private static QuotePart loose(double l, double w, int n) {
+        return new QuotePart("f", "a", l, w, n, false, null, null, 0d, 0d);
+    }
+
+    @Test
+    void leftover_stays_in_one_piece_when_everything_fits() {
+        // HDF z szafki pod TV: na połówkę nie wejdzie, ale trzy dna mają stanąć jedno pod drugim, a nie obok długiej formatki
+        MaterialQuote q = only(true, loose(1098, 1498, 1), loose(1548, 448, 1), loose(400, 466, 2), loose(468, 400, 1));
+        assertThat(q.paidSheets()).isEqualTo(1);
+        assertThat(placed(q)).isEqualTo(5);
+        assertThat(q.sheets().get(0).parts()).allSatisfy(p -> assertThat(p.x() + p.length()).isLessThanOrEqualTo(1558));
+    }
+
+    @Test
+    void tight_sets_that_fit_on_a_half_are_found() {
+        // połówka pocięta losowo na 12 formatek z 8% luzu: ułożenie na połówce na pewno istnieje
+        int found = 0;
+        for (int seed = 0; seed < 40; seed++) {
+            java.util.Random r = new java.util.Random(seed * 1000L + 12);
+            boolean across = r.nextBoolean();
+            double k = Math.sqrt(0.92);
+            List<QuotePart> parts = new java.util.ArrayList<>();
+            divide(r, (across ? 1384 : 2784) * k, (across ? 2054 : 1019) * k, 12, parts);
+            Quote quote = Quote2D.quote(new Request(List.of(board("a", true)), parts, 4d, 10d, RATES), 20_000);
+            if (quote.materials().get(0).paidSheets() == 0.5) {
+                found++;
+            }
+        }
+        assertThat(found).isGreaterThanOrEqualTo(36);   // przed poprawką 25
+    }
+
+    private static void divide(java.util.Random r, double w, double h, int n, List<QuotePart> out) {
+        if (n == 1) {
+            out.add(loose(Math.floor(w - 4), Math.floor(h - 4), 1));
+            return;
+        }
+        boolean vertical = r.nextDouble() < w / (w + h);
+        double f = 0.25 + 0.5 * r.nextDouble();
+        int first = Math.max(1, Math.min(n - 1, (int) Math.round(n * f)));
+        divide(r, vertical ? w * f : w, vertical ? h : h * f, first, out);
+        divide(r, vertical ? w * (1 - f) : w, vertical ? h : h * (1 - f), n - first, out);
+    }
+
     @Test
     void services_are_counted_per_piece() {
         QuotePart p = new QuotePart("bok", "a", 1000d, 500d, 2, true, List.of(true, false, false, false),
